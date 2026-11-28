@@ -199,5 +199,27 @@
         "season": "summer"
       }
     ]
+  },
+  {
+    "title": "2026修考 东京大学電気系工学（EEIS)/京都大学電気電子ディジタル理工学(EE)/东京科学大学電気電子系修考合格经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/2083518460584276252",
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "examYear": 2026,
+        "scope": "tokyo-university/engineering/eeis",
+        "season": "summer"
+      },
+      {
+        "examYear": 2026,
+        "scope": "kyoto-university/engineering/ee",
+        "season": "summer"
+      },
+      {
+        "examYear": 2026,
+        "scope": "institute-of-science-tokyo/engineering/ee",
+        "season": "summer"
+      }
+    ]
   }
 ]
