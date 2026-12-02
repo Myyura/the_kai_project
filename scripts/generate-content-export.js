@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const {execFileSync} = require('child_process');
+const {getSourceMetadata} = require('./source-metadata');
 const {MIME_TYPES, collectImageAssets} = require('./content-export-asset-bundle');
 const {createImageDownloader} = require('./content-export-download');
 const {buildApiData} = require('./api-data');
@@ -13,14 +13,12 @@ const REPO_ROOT = path.resolve(__dirname, '..');
 const DOCS_DIR = path.join(REPO_ROOT, 'docs');
 const DEFAULT_OUTPUT_PATH = path.join(
   REPO_ROOT,
-  'build',
+  '.local-work',
   'content-export',
-  'v1',
   'kai-content-v1.json.gz',
 );
 const FORMAT = 'kai-content';
 const SCHEMA_VERSION = 1;
-const DEFAULT_REPOSITORY = 'https://github.com/Myyura/the_kai_project';
 const DEFAULT_CACHE_DIR = path.join(REPO_ROOT, '.cache', 'content-export');
 
 function normalizePath(value) {
@@ -87,29 +85,6 @@ function buildDirectories() {
 
   visit(DOCS_DIR);
   return result.sort((left, right) => left.path.localeCompare(right.path));
-}
-
-function getGitValue(args, fallback = '') {
-  try {
-    return execFileSync('git', args, {
-      cwd: REPO_ROOT,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    }).trim() || fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function getSourceMetadata() {
-  const repository = process.env.GITHUB_REPOSITORY
-    ? `https://github.com/${process.env.GITHUB_REPOSITORY}`
-    : DEFAULT_REPOSITORY;
-  return {
-    repository,
-    commit: process.env.GITHUB_SHA || getGitValue(['rev-parse', 'HEAD']),
-    ref: process.env.GITHUB_REF_NAME || getGitValue(['rev-parse', '--abbrev-ref', 'HEAD'], 'main'),
-  };
 }
 
 function getDirectoryPath(docId) {
@@ -381,5 +356,6 @@ module.exports = {
   FORMAT,
   SCHEMA_VERSION,
   buildContentExport,
+  getOutputPath,
   validateContentExport,
 };

@@ -1,34 +1,36 @@
 # Kai Content Export v1
 
-The repository publishes a complete, machine-readable snapshot of the public
-documentation at:
+This repository provides an on-demand local export of the documentation and its
+referenced images. Generate a file when you need to transfer content to another
+application, then use that application's file-import or upload workflow.
+Website builds and deployments do not generate or publish this archive, and the
+website does not provide a download endpoint for it.
 
-```text
-/content-export/v1/kai-content-v1.json.gz
-```
-
-The production URL is:
-
-```text
-https://runjp.com/content-export/v1/kai-content-v1.json.gz
-```
-
-Generate it locally with:
+Generate the complete snapshot locally with:
 
 ```bash
 yarn content:export
 ```
 
-The command writes:
+The default output is a local, Git-ignored file:
 
 ```text
-build/content-export/v1/kai-content-v1.json.gz
+.local-work/content-export/kai-content-v1.json.gz
 ```
 
-Use `yarn content:export --check` to build and validate the snapshot in memory
-without writing the gzip file.
+Choose a different output file with `--out`, or validate the snapshot in memory
+without writing a file with `--check`:
 
-Both commands collect the images referenced by the exported Markdown, including
+```bash
+yarn content:export --out /tmp/kai-content-v1.json.gz
+yarn content:export --check
+```
+
+Relative `--out` paths are resolved from the repository root. Import the resulting
+`.json.gz` file into the receiving application; generating it does not publish
+the file or activate a content release there.
+
+All export modes collect the images referenced by the exported Markdown, including
 public HTTP(S) image-hosting URLs. They require network access. Repeated URLs are
 downloaded once per run, with up to six downloads in parallel. Downloads have a
 120-second timeout per attempt, a 20 MiB limit per image, and up to three attempts
@@ -40,12 +42,11 @@ If any referenced image cannot be read or downloaded, the command fails and
 prints its source and the affected documents. It does not replace the previous
 export with a partial snapshot. A successful export is written atomically.
 
-The export has no separate fixed size ceiling: its size grows with the complete
-document and image collection. `yarn build:check` includes it in the 900 MiB total
-build budget and still validates its gzip encoding, schema, collection counts,
-and unique document UUIDs. The separate published-document JSON budget
-(`document count × 6 KiB`) covers text API artifacts, not this image-inclusive
-snapshot.
+The export command validates the schema, collection counts, content hashes, and
+unique document UUIDs before writing the gzip file. Its size grows with the
+complete document and image collection; the receiving application's file-size
+and import limits still apply. This local archive is separate from the website
+artifacts checked by `yarn build:check`.
 
 ## Top-level format
 
@@ -155,9 +156,9 @@ included.
 `documentUuid` is the stable content identity. `docId` and `sourcePath` may
 change after a recorded document move while the UUID remains the same.
 After moving or renaming a source file, run
-`yarn documents:move -- <old-doc-id> <new-doc-id>` before publishing. A manual
-rename without this command produces a new UUID, so importers will correctly
-observe one removal and one insertion.
+`yarn documents:move -- <old-doc-id> <new-doc-id>` before generating the next
+export. A manual rename without this command produces a new UUID, so importers
+will correctly observe one removal and one insertion.
 
 ## Assets
 
@@ -225,9 +226,9 @@ A consumer should treat each file as a complete snapshot:
 - a new `documentUuid` is an insert;
 - an existing UUID with a different `contentHash` is an update;
 - an existing UUID with the same hash can skip Markdown and metadata updates;
-- a UUID absent from the new snapshot is no longer publicly available;
+- a UUID absent from the new snapshot is removed from the imported corpus;
 - user-owned notes, progress, or problem sets must not be deleted when public
-  content disappears.
+  content disappears from the snapshot.
 
 Always synchronize each document's `imageAssets` mapping, including when its
 document hash is unchanged. This is necessary on the first import after enabling
@@ -244,5 +245,5 @@ should leave the previous snapshot active.
 
 Consumers must reject unsupported `schemaVersion` values. Adding optional
 fields is backward-compatible within v1. Removing fields, changing field types,
-or changing identity semantics requires `schemaVersion: 2` and a new export
-path.
+or changing identity semantics requires `schemaVersion: 2` and a new versioned
+export filename.

@@ -3,7 +3,6 @@
 const {spawnSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const zlib = require('node:zlib');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DEFAULT_ENV_FILE = path.join(REPO_ROOT, '.env.production.local');
@@ -292,17 +291,17 @@ function assertRepositoryState(state, options = {}) {
   }
 }
 
-function readBuildSource(buildDirectory) {
-  const exportPath = path.join(
+function readPublishedContentManifest(buildDirectory) {
+  const manifestPath = path.join(
     buildDirectory,
-    'content-export',
+    'api-content',
     'v1',
-    'kai-content-v1.json.gz',
+    'manifest.json',
   );
   try {
-    return JSON.parse(zlib.gunzipSync(fs.readFileSync(exportPath)).toString('utf8')).source;
+    return JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
   } catch (error) {
-    throw new Error(`Unable to read build source metadata: ${error.message}`);
+    throw new Error(`Unable to read published content manifest: ${error.message}`);
   }
 }
 
@@ -311,7 +310,7 @@ function assertDeploymentArtifacts(buildDirectory, repositoryState) {
     'index.html',
     '.nojekyll',
     'CNAME',
-    path.join('content-export', 'v1', 'kai-content-v1.json.gz'),
+    path.join('api-content', 'v1', 'manifest.json'),
   ];
   const missing = requiredFiles.filter(
     (relativePath) => !fs.existsSync(path.join(buildDirectory, relativePath)),
@@ -325,7 +324,8 @@ function assertDeploymentArtifacts(buildDirectory, repositoryState) {
     throw new Error(`Unexpected Pages CNAME: ${cname || '(empty)'}`);
   }
 
-  const source = readBuildSource(buildDirectory);
+  const manifest = readPublishedContentManifest(buildDirectory);
+  const source = manifest?.source;
   if (source?.commit !== repositoryState.head) {
     throw new Error(
       `The build belongs to commit ${source?.commit || '(unknown)'}, not ${repositoryState.head}.`,
@@ -369,6 +369,8 @@ function main() {
   const yarn = getYarnInvocation();
   const yarnArguments = (...args) => [...yarn.prefixArguments, ...args];
   console.log('Building the GitHub Pages production output locally...');
+  // build:pages ends with build:check, which validates the website and API
+  // content and rejects private offline exports in the deployment directory.
   run(yarn.command, yarnArguments('run', 'build:pages'), {
     environment: withoutGitDeploymentCredentials(environment),
   });

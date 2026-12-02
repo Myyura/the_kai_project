@@ -3,7 +3,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const zlib = require('node:zlib');
 const packageJson = require('../package.json');
 const {
   DEPLOY_COMMAND_ARGUMENTS,
@@ -214,18 +213,21 @@ test('repository guard rejects dirty and non-main production deploys by default'
   }, {}), /uncommitted working tree/);
 });
 
-test('deployment artifacts include Pages control files and match HEAD', () => {
+function createDeploymentFixture(t) {
   const buildDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'kai-pages-build-'));
-  const exportDirectory = path.join(buildDirectory, 'content-export', 'v1');
-  fs.mkdirSync(exportDirectory, {recursive: true});
+  t.after(() => fs.rmSync(buildDirectory, {recursive: true, force: true}));
+  const contentDirectory = path.join(buildDirectory, 'api-content', 'v1');
+  const manifest = {source: {commit: 'abc123', ref: 'main'}};
+  fs.mkdirSync(contentDirectory, {recursive: true});
   fs.writeFileSync(path.join(buildDirectory, 'index.html'), '<!doctype html>');
   fs.writeFileSync(path.join(buildDirectory, '.nojekyll'), '');
   fs.writeFileSync(path.join(buildDirectory, 'CNAME'), 'runjp.com\n');
-  fs.writeFileSync(
-    path.join(exportDirectory, 'kai-content-v1.json.gz'),
-    zlib.gzipSync(JSON.stringify({source: {commit: 'abc123', ref: 'main'}})),
-  );
+  fs.writeFileSync(path.join(contentDirectory, 'manifest.json'), JSON.stringify(manifest));
+  return {buildDirectory, contentDirectory, manifest};
+}
 
+test('deployment uses published content provenance without an offline export', (t) => {
+  const {buildDirectory} = createDeploymentFixture(t);
   assert.doesNotThrow(() => assertDeploymentArtifacts(
     buildDirectory,
     {branch: 'main', head: 'abc123'},
@@ -238,4 +240,35 @@ test('deployment artifacts include Pages control files and match HEAD', () => {
     buildDirectory,
     {branch: 'feature', head: 'abc123'},
   ), /build belongs to branch/);
+});
+
+test('deployment requires the site entry, Pages controls, and published content manifest', (t) => {
+  const {buildDirectory} = createDeploymentFixture(t);
+  for (const relativePath of ['index.html', '.nojekyll', 'CNAME', 'api-content/v1/manifest.json']) {
+    const filePath = path.join(buildDirectory, relativePath);
+    const contents = fs.readFileSync(filePath);
+    fs.rmSync(filePath);
+    assert.throws(() => assertDeploymentArtifacts(
+      buildDirectory,
+      {branch: 'main', head: 'abc123'},
+    ), /Build output is incomplete/);
+    fs.writeFileSync(filePath, contents);
+  }
+  fs.writeFileSync(path.join(buildDirectory, 'CNAME'), 'other.example\n');
+  assert.throws(() => assertDeploymentArtifacts(
+    buildDirectory,
+    {branch: 'main', head: 'abc123'},
+  ), /Unexpected Pages CNAME/);
+});
+
+test('deployment rejects unreadable manifests and missing build provenance', (t) => {
+  const {buildDirectory, contentDirectory, manifest} = createDeploymentFixture(t);
+  const manifestPath = path.join(contentDirectory, 'manifest.json');
+  const check = () => assertDeploymentArtifacts(buildDirectory, {branch: 'main', head: 'abc123'});
+  fs.writeFileSync(manifestPath, 'not json');
+  assert.throws(check, /Unable to read published content manifest/);
+  for (const invalid of [null, {...manifest, source: undefined}]) {
+    fs.writeFileSync(manifestPath, JSON.stringify(invalid));
+    assert.throws(check, /build belongs to commit \(unknown\)/);
+  }
 });

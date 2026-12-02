@@ -8,6 +8,7 @@ const {
   FORMAT,
   SCHEMA_VERSION,
   buildContentExport,
+  getOutputPath,
   validateContentExport,
 } = require('../scripts/generate-content-export');
 
@@ -26,6 +27,12 @@ function getExport() {
   if (!cachedExport) cachedExport = buildContentExport(FIXED_OPTIONS);
   return cachedExport;
 }
+
+test('manual export defaults to the local workspace and accepts a custom destination', () => {
+  const repoRoot = path.resolve(__dirname, '..');
+  assert.equal(getOutputPath([]), path.join(repoRoot, '.local-work/content-export/kai-content-v1.json.gz'));
+  assert.equal(getOutputPath(['--out', 'custom.json.gz']), path.join(repoRoot, 'custom.json.gz'));
+});
 
 test('content export is a complete versioned snapshot', async () => {
   const value = await getExport();

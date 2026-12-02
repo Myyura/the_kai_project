@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const {randomBytes} = require('node:crypto');
 const path = require('node:path');
 const test = require('node:test');
 const vm = require('node:vm');
@@ -11,25 +12,13 @@ const checkerSource = fs.readFileSync(checkerPath, 'utf8');
 const buildDirectory = path.resolve(__dirname, '../build');
 const MiB = 1024 * 1024;
 
-function runChecker({exportBytes = Math.round(67.60 * MiB), mutateExport, invalidGzip = false, markdown = 'Question'} = {}) {
-  const snapshot = {
-    format: 'kai-content',
-    schemaVersion: 1,
-    counts: {directories: 1, documents: 2, assets: 1},
-    directories: [{path: 'example'}],
-    documents: [
-      {documentUuid: '00000000-0000-5000-8000-000000000001', docId: 'example/exam'},
-      {documentUuid: '00000000-0000-5000-8000-000000000002', docId: 'intro'},
-    ],
-    assets: [{path: 'example/figure.svg', encoding: 'base64', data: 'PHN2Zy8+'}],
-  };
-  mutateExport?.(snapshot);
-  const compressedSnapshot = invalidGzip
-    ? Buffer.from('not gzip')
-    : zlib.gzipSync(JSON.stringify(snapshot));
-  // Model a large image-complete export without allocating or downloading it.
-  // Its gzip contents remain real, so malformed streams exercise zlib itself.
-  const exportHandle = {length: exportBytes};
+function runChecker({
+  extraFiles = {},
+  emptyDirectories = [],
+  removeFiles = [],
+  markdown = 'Question',
+  apiDocuments = [{subsubject_ids: ['Mathematics.Calculus']}],
+} = {}) {
   const recovery = {path: '/assets/js/recovery.js', url: '/assets/js/recovery.js?v=fixture'};
   const mathStyles = {path: '/assets/css/math.css'};
   const html = '<!doctype html><html><head>'
@@ -47,7 +36,11 @@ function runChecker({exportBytes = Math.round(67.60 * MiB), mutateExport, invali
     'api-content/v1/manifest.json': JSON.stringify({schemaVersion: 2, documentCount: 1}),
     'api-content/v1/documents/example.json': JSON.stringify({schemaVersion: 2, fullMarkdown: markdown, sectionRanges: {}}),
   }).map(([name, content]) => [path.join(buildDirectory, name), Buffer.from(content)]));
-  files.set(path.join(buildDirectory, 'content-export/v1/kai-content-v1.json.gz'), exportHandle);
+  for (const [name, content] of Object.entries(extraFiles)) {
+    files.set(path.join(buildDirectory, name), typeof content === 'string' ? Buffer.from(content) : content);
+  }
+  for (const name of removeFiles) files.delete(path.join(buildDirectory, name));
+  const directories = emptyDirectories.map((name) => path.join(buildDirectory, name));
   const readFile = (filePath) => {
     if (!files.has(filePath)) throw Object.assign(new Error(`Missing fixture: ${filePath}`), {code: 'ENOENT'});
     return files.get(filePath);
@@ -55,11 +48,11 @@ function runChecker({exportBytes = Math.round(67.60 * MiB), mutateExport, invali
   const filesystem = {
     readdirSync(directory) {
       const entries = new Map();
-      for (const filePath of files.keys()) {
+      for (const filePath of [...files.keys(), ...directories]) {
         const relative = path.relative(directory, filePath);
-        if (relative.startsWith('..')) continue;
+        if (!relative || relative.startsWith('..')) continue;
         const [name, ...children] = relative.split(path.sep);
-        entries.set(name, {name, isDirectory: () => children.length > 0});
+        entries.set(name, {name, isDirectory: () => children.length > 0 || directories.includes(filePath)});
       }
       return [...entries.values()];
     },
@@ -73,17 +66,11 @@ function runChecker({exportBytes = Math.round(67.60 * MiB), mutateExport, invali
   const dependencies = {
     fs: filesystem,
     path,
-    zlib: {
-      gzipSync: zlib.gzipSync,
-      gunzipSync(value) {
-        assert.equal(value, exportHandle);
-        return zlib.gunzipSync(compressedSnapshot);
-      },
-    },
+    zlib,
     './shared-browser-assets': {recoveryAsset: () => recovery, mathStyleAsset: () => mathStyles},
     './api-data': {
       PUBLISHED_CONTENT_SCHEMA_VERSION: 2,
-      buildApiData: () => ({documents: [{subsubject_ids: ['Mathematics.Calculus']}]}),
+      buildApiData: () => ({documents: apiDocuments}),
     },
     './published-content-budget': publishedContentBudget,
   };
@@ -99,34 +86,71 @@ function runChecker({exportBytes = Math.round(67.60 * MiB), mutateExport, invali
   return output.join('\n');
 }
 
-test('an image-complete export above 64 MiB passes within the total build budget', () => {
-  assert.match(runChecker(), /Build budgets passed:.*Kai content export 67\.60 MiB/);
+test('the Pages build passes without an offline content export', () => {
+  const output = runChecker();
+  assert.match(output, /Build budgets passed:.*published content .* across 1 files .*tag routes 1 subsubjects/);
+  assert.doesNotMatch(output, /Kai content export/);
 });
 
-test('the export still counts toward the 900 MiB total build budget', () => {
-  assert.throws(() => runChecker({exportBytes: 901 * MiB}), /Total build output .* exceeds 900\.00 MiB/);
+for (const filename of [
+  'content-export/v1/kai-content-v1.json.gz',
+  'content-export/v2/renamed-snapshot.zip',
+  'content-export',
+]) {
+  test(`the Pages build rejects offline export residue at ${filename}`, () => {
+    assert.throws(() => runChecker({extraFiles: {[filename]: 'not an export'}}), /Offline content exports.*remove build\/content-export\//);
+  });
+}
+
+test('the Pages build rejects even an empty offline export directory', () => {
+  assert.throws(() => runChecker({emptyDirectories: ['content-export']}), /Offline content exports.*remove build\/content-export\//);
+});
+
+for (const filename of ['downloads/kai-content-v1.json.gz', 'kai-content-v1.json.gz']) {
+  test(`the Pages build rejects the private export filename outside its old directory: ${filename}`, () => {
+    assert.throws(() => runChecker({extraFiles: {[filename]: 'private snapshot'}}), (error) => {
+      assert.match(error.message, /Offline content exports must not be included in the Pages build/);
+      assert(error.message.includes(filename));
+      return true;
+    });
+  });
+}
+
+test('all hosted files still count toward the 900 MiB total build budget', () => {
+  // Model a large ordinary asset without allocating its contents.
+  assert.throws(() => runChecker({extraFiles: {'assets/large.bin': {length: 901 * MiB}}}), /Total build output .* exceeds 900\.00 MiB/);
+  assert.match(runChecker({extraFiles: {'assets/large.bin': {length: 899 * MiB}}}), /Build budgets passed:/);
 });
 
 test('published document content still uses the per-document allowance', () => {
   assert.throws(() => runChecker({markdown: 'x'.repeat(7 * 1024)}), /Published document content .* exceeds .* for 1 documents/);
 });
 
-test('the checker still rejects malformed gzip exports', () => {
-  assert.throws(() => runChecker({invalidGzip: true}), /not valid gzip JSON/);
+test('published document content remains required', () => {
+  assert.throws(() => runChecker({removeFiles: ['api-content/v1/manifest.json']}), /Published document content manifest was not generated/);
+  assert.throws(() => runChecker({removeFiles: ['api-content/v1/documents/example.json']}), /Published document manifest lists 1, found 0 files/);
 });
 
-for (const [collection, label] of [['directories', 'directory'], ['documents', 'document'], ['assets', 'asset']]) {
-  test(`the checker still rejects inconsistent export ${label} counts`, () => {
-    assert.throws(() => runChecker({
-      mutateExport: (snapshot) => { snapshot.counts[collection] += 1; },
-    }), new RegExp(`Kai content export ${label} count is inconsistent`));
-  });
-}
+test('published document schema and compact section ranges remain validated', () => {
+  assert.throws(() => runChecker({extraFiles: {
+    'api-content/v1/manifest.json': JSON.stringify({schemaVersion: 1, documentCount: 1}),
+  }}), /Unexpected published document schema version/);
+  assert.throws(() => runChecker({extraFiles: {
+    'api-content/v1/documents/example.json': JSON.stringify({schemaVersion: 1, fullMarkdown: 'Question', sections: {}}),
+  }}), /Published document is not using compact section ranges/);
+});
 
-test('the checker still rejects duplicate exported document UUIDs', () => {
+test('published document files must still match both manifest and source catalog', () => {
+  assert.throws(() => runChecker({extraFiles: {
+    'api-content/v1/manifest.json': JSON.stringify({schemaVersion: 2, documentCount: 2}),
+  }}), /Published document manifest lists 2, found 1 files/);
   assert.throws(() => runChecker({
-    mutateExport(snapshot) {
-      snapshot.documents[1].documentUuid = snapshot.documents[0].documentUuid;
-    },
-  }), /Kai content export contains duplicate document UUIDs/);
+    apiDocuments: [{subsubject_ids: ['Mathematics.Calculus']}, {subsubject_ids: ['Mathematics.Calculus']}],
+  }), /Expected 2 published documents from the source catalog, found 1 files/);
+});
+
+test('main JavaScript still has its own gzip budget', () => {
+  assert.throws(() => runChecker({extraFiles: {
+    'assets/js/main.fixture.js': randomBytes(600 * 1024),
+  }}), /Largest of 1 main bundles .* exceeds 0\.50 MiB/);
 });

@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const {getSourceMetadata} = require('./source-metadata');
 const {
   PUBLISHED_CONTENT_SCHEMA_VERSION,
   buildApiData,
@@ -55,6 +56,7 @@ function main() {
 
   writeJson(path.join(outputDirectory, 'manifest.json'), {
     schemaVersion: PUBLISHED_CONTENT_SCHEMA_VERSION,
+    source: getSourceMetadata(),
     documentCount: manifestDocuments.length,
     documents: manifestDocuments,
   });

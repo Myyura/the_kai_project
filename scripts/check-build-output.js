@@ -9,8 +9,6 @@ const {assertPublishedContentBudget} = require('./published-content-budget');
 
 const BUILD_DIR = path.resolve(__dirname, '..', 'build');
 const MAIN_GZIP_BUDGET = 512 * 1024;
-// The complete offline snapshot includes referenced images of varying sizes.
-// Count it toward the total build budget instead of imposing a fixed file cap.
 const TOTAL_BUILD_BUDGET = 900 * 1024 * 1024;
 const DOCS_TAGS_DIR = path.join(BUILD_DIR, 'docs', 'tags');
 
@@ -42,12 +40,23 @@ function formatMiB(bytes) {
 
 let files;
 try {
+  if (fs.readdirSync(BUILD_DIR, {withFileTypes: true}).some((entry) => entry.name === 'content-export')) {
+    throw new Error('Offline content exports must not be included in the Pages build; remove build/content-export/.');
+  }
   files = walk(BUILD_DIR);
 } catch (error) {
   if (error?.code === 'ENOENT') {
     throw new Error('Missing build output; run yarn build first.');
   }
   throw error;
+}
+const misplacedContentExports = files.filter((filePath) => path.basename(filePath) === 'kai-content-v1.json.gz');
+if (misplacedContentExports.length > 0) {
+  throw new Error(
+    'Offline content exports must not be included in the Pages build: '
+      + misplacedContentExports.map((filePath) => path.relative(BUILD_DIR, filePath)).join(', ')
+      + '. Remove these private export files.',
+  );
 }
 const mainBundles = files.filter((filePath) => (
   /\/assets\/js\/main\.[^/]+\.js$/.test(filePath)
@@ -64,12 +73,6 @@ if (removedBlogListingHtmlFiles.length > 0) {
   );
 }
 const contentManifestPath = path.join(BUILD_DIR, 'api-content', 'v1', 'manifest.json');
-const contentExportPath = path.join(
-  BUILD_DIR,
-  'content-export',
-  'v1',
-  'kai-content-v1.json.gz',
-);
 if (mainBundles.length === 0) throw new Error('Main JavaScript bundle was not generated.');
 
 const forbiddenRetiredPwaArtifacts = [
@@ -98,10 +101,6 @@ const contentManifestBuffer = readRequiredFile(
 readRequiredFile(
   path.join(BUILD_DIR, 'index.html'),
   'Homepage build output was not generated.',
-);
-const contentExportBuffer = readRequiredFile(
-  contentExportPath,
-  'Kai content v1 export was not generated.',
 );
 const contentManifest = JSON.parse(contentManifestBuffer.toString('utf8'));
 const publishedContentFiles = files.filter((filePath) => (
@@ -182,13 +181,6 @@ const unsupportedMediaRangeFiles = files.filter((filePath) => {
   const css = fs.readFileSync(filePath, 'utf8');
   return /@media[^{}]*\((?:width|height)\s*[<>]=?/.test(css);
 });
-const contentExportGzip = contentExportBuffer.length;
-let contentExport;
-try {
-  contentExport = JSON.parse(zlib.gunzipSync(contentExportBuffer).toString('utf8'));
-} catch (error) {
-  throw new Error(`Kai content v1 export is not valid gzip JSON: ${error.message}`);
-}
 if (contentManifest.schemaVersion !== PUBLISHED_CONTENT_SCHEMA_VERSION) throw new Error('Unexpected published document schema version.');
 for (const file of publishedContentFiles) {
   const document = JSON.parse(fs.readFileSync(file, 'utf8'));
@@ -267,27 +259,6 @@ if (removedBlogListingLinkFiles.length > 0) {
     `Built HTML links to removed experience listings: ${removedBlogListingLinkFiles.slice(0, 10).join(', ')}`,
   );
 }
-if (contentExport.format !== 'kai-content' || contentExport.schemaVersion !== 1) {
-  throw new Error('Unexpected Kai content export format or schema version.');
-}
-if (!Array.isArray(contentExport.directories)
-  || !Array.isArray(contentExport.documents)
-  || !Array.isArray(contentExport.assets)) {
-  throw new Error('Kai content export is missing directories, documents, or assets.');
-}
-if (contentExport.counts?.directories !== contentExport.directories.length) {
-  throw new Error('Kai content export directory count is inconsistent.');
-}
-if (contentExport.counts?.documents !== contentExport.documents.length) {
-  throw new Error('Kai content export document count is inconsistent.');
-}
-if (contentExport.counts?.assets !== contentExport.assets.length) {
-  throw new Error('Kai content export asset count is inconsistent.');
-}
-const exportedDocumentUuids = new Set(contentExport.documents.map((document) => document.documentUuid));
-if (exportedDocumentUuids.size !== contentExport.documents.length) {
-  throw new Error('Kai content export contains duplicate document UUIDs.');
-}
 if (mainGzip > MAIN_GZIP_BUDGET) {
   throw new Error(
     `Largest of ${mainBundles.length} main bundles ${formatMiB(mainGzip)} exceeds `
@@ -300,7 +271,6 @@ console.log(
   + `${mainBundles.length} complete main bundles (largest ${formatMiB(mainGzip)}), `
   + `published content ${formatMiB(publishedContentBytes)} across ${publishedContentFiles.length} files `
   + `(budget ${formatMiB(publishedContentBudget)}), `
-  + `Kai content export ${formatMiB(contentExportGzip)} across ${contentExport.documents.length} documents `
-  + `and ${contentExport.assets.length} assets, tag routes ${subsubjectTagHtmlFiles.length} subsubjects `
+  + `tag routes ${subsubjectTagHtmlFiles.length} subsubjects `
   + `with no separate topic or school tag pages, total build ${formatMiB(totalBuildBytes)}.`,
 );

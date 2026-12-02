@@ -163,13 +163,14 @@ test('Pages publishes and checks content after the school build completes', () =
     'node scripts/docusaurus-school-build.js',
   );
   const publishIndex = pagesScript.indexOf('yarn documents:publish');
-  const exportIndex = pagesScript.indexOf('yarn content:export');
   const checkIndex = pagesScript.indexOf('yarn build:check');
 
   assert.ok(phasedBuildIndex >= 0);
   assert.ok(publishIndex > phasedBuildIndex);
-  assert.ok(exportIndex > publishIndex);
-  assert.ok(checkIndex > exportIndex);
+  assert.ok(checkIndex > publishIndex);
+  for (const name of ['build:site', 'build:pages:site']) {
+    assert.doesNotMatch(packageJson.scripts[name], /content:export|generate-content-export/);
+  }
 });
 
 test('Docusaurus disables client module concatenation for both memory profiles', () => {
