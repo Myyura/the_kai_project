@@ -73,7 +73,7 @@ type Props = {
   tag: Omit<DocusaurusProps['tag'], 'items'> & {browse: CompactBrowseData};
 };
 
-type AggregateTopicSelection = 'all' | 'unclassified' | string;
+type TopicLinkHandler = (event: React.MouseEvent<HTMLAnchorElement>, topic: string) => void;
 
 const TOPIC_PREVIEW_LIMIT = 5;
 
@@ -146,21 +146,21 @@ function CompactExamRow({
   topicLookup,
   directDocIds,
   language,
-  onSelectTopic,
+  onTopicLinkClick,
 }: {
   document: CompactBrowseDocument;
   parentPermalink: string;
   topicLookup: Map<string, CompactBrowseTopic>;
   directDocIds: Set<string>;
   language: Language;
-  onSelectTopic: (topicId: AggregateTopicSelection) => void;
+  onTopicLinkClick: TopicLinkHandler;
 }): ReactNode {
   const copy = getCopy(language);
   const topicEntries = Array.from(new Set(document.topicIds || []))
     .map((topicId) => topicLookup.get(topicId))
     .filter((topic): topic is CompactBrowseTopic => Boolean(topic));
   const rowTopics: Array<
-    {id: AggregateTopicSelection; label: string; anchor: string; title?: string}
+    {id: string; label: string; anchor: string; title?: string}
   > = [
     ...(directDocIds.has(document.id)
       ? [{
@@ -205,11 +205,7 @@ function CompactExamRow({
               to={`${parentPermalink}#${topic.anchor}`}
               title={topic.title || topic.label}
               className={styles.compactDocTopic}
-              onClick={(event) => {
-                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                onSelectTopic(topic.id);
-              }}>
+              onClick={(event) => onTopicLinkClick(event, topic.id)}>
               {topic.label}
             </Link>
           ))}
@@ -235,7 +231,7 @@ function CompactSchoolGroup({
   topicLookup,
   directDocIds,
   language,
-  onSelectTopic,
+  onTopicLinkClick,
   initiallyExpanded,
   isFiltered,
 }: {
@@ -246,7 +242,7 @@ function CompactSchoolGroup({
   topicLookup: Map<string, CompactBrowseTopic>;
   directDocIds: Set<string>;
   language: Language;
-  onSelectTopic: (topicId: AggregateTopicSelection) => void;
+  onTopicLinkClick: TopicLinkHandler;
   initiallyExpanded: boolean;
   isFiltered: boolean;
 }): ReactNode {
@@ -297,7 +293,7 @@ function CompactSchoolGroup({
               topicLookup={topicLookup}
               directDocIds={directDocIds}
               language={language}
-              onSelectTopic={onSelectTopic}
+              onTopicLinkClick={onTopicLinkClick}
             />
           ))}
         </ul>
@@ -342,18 +338,9 @@ function SubsubjectBrowsePage({
   useEffect(() => {
     sortedTopicsRef.current = sortedTopics;
   }, [sortedTopics]);
-  const allDocuments = useMemo(() => {
-    const seen = new Set<string>();
-    return browse.docIds.flatMap((docId) => {
-      if (seen.has(docId)) return [];
-      seen.add(docId);
-      const document = browse.documents[docId];
-      return document ? [document] : [];
-    });
-  }, [browse.docIds, browse.documents]);
-  const allSchoolCount = useMemo(
-    () => new Set(allDocuments.map((document) => document.universityId || 'other')).size,
-    [allDocuments],
+  const allDocuments = useMemo(
+    () => browse.docIds.map((id) => browse.documents[id]),
+    [browse.docIds, browse.documents],
   );
   const [selection, setSelection] = useState({topic: 'all', school: 'all'});
   const {topic: activeTopic, school: selectedSchool} = selection;
@@ -385,15 +372,10 @@ function SubsubjectBrowsePage({
     return topicLookup.get(activeTopic)?.docIds || [];
   }, [activeTopic, browse.directDocIds, browse.docIds, topicLookup]);
 
-  const activeDocuments = useMemo(() => {
-    const seen = new Set<string>();
-    return activeDocIds.flatMap((docId) => {
-      if (seen.has(docId)) return [];
-      seen.add(docId);
-      const document = browse.documents[docId];
-      return document ? [document] : [];
-    }).sort(compareBrowseDocuments);
-  }, [activeDocIds, browse.documents]);
+  const activeDocuments = useMemo(
+    () => activeDocIds.map((id) => browse.documents[id]).sort(compareBrowseDocuments),
+    [activeDocIds, browse.documents],
+  );
 
   const schoolOptions = useMemo(() => {
     const counts = new Map<string, {label: string; count: number}>();
@@ -444,8 +426,12 @@ function SubsubjectBrowsePage({
     setSelection(nextSelection);
     setBrowseSearch(window.location.search);
   };
-  const onSelectTopic = (topic: AggregateTopicSelection) => updateSelection({...selection, topic});
-  const topicUrl = (topic: AggregateTopicSelection) => buildTopicBrowseUrl(
+  const onTopicLinkClick: TopicLinkHandler = (event, topic) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    updateSelection({...selection, topic});
+  };
+  const topicUrl = (topic: string) => buildTopicBrowseUrl(
     {pathname: tag.permalink, search: browseSearch},
     {...selection, topic},
   );
@@ -483,7 +469,7 @@ function SubsubjectBrowsePage({
             <div className={styles.aggregateStats}>
               <span>{t.documentStat(allDocuments.length)}</span>
               <span>{t.topicStat(browse.topics.length)}</span>
-              <span>{t.schoolStat(allSchoolCount)}</span>
+              <span>{t.schoolStat(schoolOptions.length)}</span>
             </div>
           </header>
 
@@ -501,11 +487,7 @@ function SubsubjectBrowsePage({
                     to={parentPermalink}
                     className={`${styles.topicDirectoryLink} ${activeTopic === 'all' ? styles.topicDirectoryLinkActive : ''}`}
                     aria-current={activeTopic === 'all' ? 'page' : undefined}
-                    onClick={(event) => {
-                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                      event.preventDefault();
-                      onSelectTopic('all');
-                    }}>
+                    onClick={(event) => onTopicLinkClick(event, 'all')}>
                     <span>{t.allTopics}</span>
                     <span className={styles.topicDirectoryCount}>{allDocuments.length}</span>
                   </Link>
@@ -516,14 +498,10 @@ function SubsubjectBrowsePage({
                       title={t.directHint}
                       className={`${styles.topicDirectoryLink} ${activeTopic === 'unclassified' ? styles.topicDirectoryLinkActive : ''}`}
                       aria-current={activeTopic === 'unclassified' ? 'location' : undefined}
-                      onClick={(event) => {
-                        if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                        event.preventDefault();
-                        onSelectTopic('unclassified');
-                      }}>
+                      onClick={(event) => onTopicLinkClick(event, 'unclassified')}>
                       <span>{t.unclassified}</span>
                       <span className={styles.topicDirectoryCount}>
-                        {new Set(browse.directDocIds).size}
+                        {directDocIds.size}
                       </span>
                     </Link>
                   )}
@@ -538,11 +516,7 @@ function SubsubjectBrowsePage({
                         to={topicUrl(topic.id)}
                         className={`${styles.topicDirectoryLink} ${activeTopic === topic.id ? styles.topicDirectoryLinkActive : ''}`}
                         aria-current={activeTopic === topic.id ? 'location' : undefined}
-                        onClick={(event) => {
-                          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                          event.preventDefault();
-                          onSelectTopic(topic.id);
-                        }}>
+                        onClick={(event) => onTopicLinkClick(event, topic.id)}>
                         <span>{getTagLabel(topic.id, language)}</span>
                         <span className={styles.topicDirectoryCount}>{topic.count}</span>
                       </Link>
@@ -609,7 +583,7 @@ function SubsubjectBrowsePage({
                     topicLookup={topicLookup}
                     directDocIds={directDocIds}
                     language={language}
-                    onSelectTopic={onSelectTopic}
+                    onTopicLinkClick={onTopicLinkClick}
                     initiallyExpanded={selectedSchool !== 'all' || groupIndex < 2}
                     isFiltered={selectedSchool !== 'all'}
                   />

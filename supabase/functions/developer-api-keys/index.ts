@@ -1,34 +1,35 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.98.0';
+import {readJsonBody} from '../_shared/http.ts';
+import {getSupabase, requireUser} from '../_shared/supabase.ts';
 import {
   corsHeadersFor,
   errorResponse,
-  getBearerToken,
   isAllowedOrigin,
   jsonResponse,
-  readJsonBody,
   withCors,
 } from './http.ts';
 import { randomBase64Url, sha256Hex } from '../_shared/crypto.ts';
 
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const MAX_ACTIVE_KEYS = 3;
 const DEFAULT_RATE_LIMIT_PER_MINUTE = 60;
-
-let supabaseClient: ReturnType<typeof createClient> | null = null;
-
-function getSupabase() {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
-  if (!supabaseClient) {
-    supabaseClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-  }
-  return supabaseClient;
-}
+const ACCESS_REQUEST_COLUMNS = [
+  'id',
+  'status',
+  'applicant_name',
+  'organization',
+  'contact_email',
+  'website',
+  'intended_use',
+  'commercial_use',
+  'plan',
+  'rate_limit_per_minute',
+  'max_active_keys',
+  'commercial_allowed',
+  'expires_at',
+  'reviewed_at',
+  'review_note',
+  'updated_at',
+  'created_at',
+].join(',');
 
 type ApiKeyRow = {
   id: string;
@@ -105,55 +106,18 @@ function cleanText(value: unknown, maxLength: number) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';
 }
 
-async function requireUser(req: Request) {
-  const supabase = getSupabase();
-  if (!supabase) {
-    return { response: errorResponse(500, 'server_not_configured', 'Supabase Edge Function is not configured.') };
-  }
-
-  const token = getBearerToken(req);
-  if (!token) {
-    return { response: errorResponse(401, 'missing_auth', 'Login is required.') };
-  }
-
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) {
-    return { response: errorResponse(401, 'invalid_auth', 'Invalid or expired login session.') };
-  }
-
-  return { user: data.user };
-}
-
 async function getAccessRequest(userId: string) {
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase Edge Function is not configured.');
 
   const { data, error } = await supabase
     .from('api_access_requests')
-    .select([
-      'id',
-      'status',
-      'applicant_name',
-      'organization',
-      'contact_email',
-      'website',
-      'intended_use',
-      'commercial_use',
-      'plan',
-      'rate_limit_per_minute',
-      'max_active_keys',
-      'commercial_allowed',
-      'expires_at',
-      'reviewed_at',
-      'review_note',
-      'updated_at',
-      'created_at',
-    ].join(','))
+    .select(ACCESS_REQUEST_COLUMNS)
     .eq('user_id', userId)
-    .maybeSingle();
+    .maybeSingle<ApiAccessRequestRow>();
 
   if (error) throw error;
-  return (data || null) as ApiAccessRequestRow | null;
+  return data;
 }
 
 async function listKeys(userId: string) {
@@ -216,26 +180,8 @@ async function requestAccess(user: { id: string; email?: string }, body: Record<
   const { data, error } = await supabase
     .from('api_access_requests')
     .upsert(payload, { onConflict: 'user_id' })
-    .select([
-      'id',
-      'status',
-      'applicant_name',
-      'organization',
-      'contact_email',
-      'website',
-      'intended_use',
-      'commercial_use',
-      'plan',
-      'rate_limit_per_minute',
-      'max_active_keys',
-      'commercial_allowed',
-      'expires_at',
-      'reviewed_at',
-      'review_note',
-      'updated_at',
-      'created_at',
-    ].join(','))
-    .single();
+    .select(ACCESS_REQUEST_COLUMNS)
+    .single<ApiAccessRequestRow>();
 
   if (error) throw error;
   return jsonResponse({ accessRequest: publicAccessRequest(data) }, existing ? 200 : 201);
@@ -332,11 +278,7 @@ Deno.serve(async (req) => {
     return withCors(req, errorResponse(403, 'origin_not_allowed', 'Origin is not allowed.'));
   }
 
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
-    return withCors(req, errorResponse(500, 'server_not_configured', 'Supabase Edge Function is not configured.'));
-  }
-
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, errorResponse);
   if ('response' in auth) return withCors(req, auth.response);
 
   try {

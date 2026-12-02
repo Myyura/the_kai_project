@@ -72,3 +72,18 @@ export async function readJsonBody(req: Request) {
     return {};
   }
 }
+
+export function getApiPath(req: Request, marker: string) {
+  const url = new URL(req.url);
+  const markerIndex = url.pathname.indexOf(marker);
+  const path = markerIndex >= 0
+    ? url.pathname.slice(markerIndex + marker.length)
+    : url.pathname;
+  return path || '/';
+}
+
+export function parsePositiveInt(value: string | null, fallback: number, max: number) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  return Math.min(Math.floor(parsed), max);
+}

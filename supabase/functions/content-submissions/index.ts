@@ -1,17 +1,16 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.98.0';
+import {getApiPath, getBearerToken, readJsonBody} from '../_shared/http.ts';
+import {normalizeMarkdown} from '../_shared/markdown-diff.ts';
+import {getSupabase, hasSupabaseConfig, requireUser} from '../_shared/supabase.ts';
 import {
   corsHeadersFor,
   errorResponse,
-  getBearerToken,
   isAllowedOrigin,
   jsonResponse,
-  readJsonBody,
   withCors,
 } from './http.ts';
 import { hmacSha256Hex, sha256Hex } from '../_shared/crypto.ts';
 import {
   buildCorrectionDiff,
-  normalizeMarkdown,
   type CorrectionChange,
 } from './diff.ts';
 import {
@@ -22,8 +21,6 @@ import { buildIssueBody, stableStringify } from './issue.ts';
 import {normalizeExperienceRequest, type ExperienceSubmission} from './experience.ts';
 import {submissionDatabaseErrorResponse} from './database-errors.ts';
 
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const CONTENT_BOT_TOKEN = Deno.env.get('CONTENT_BOT_TOKEN') || '';
 const CLA_ATTESTATION_SECRET = Deno.env.get('CLA_ATTESTATION_SECRET') || '';
 const CONTENT_SUBMISSION_CALLBACK_SECRET = Deno.env.get('CONTENT_SUBMISSION_CALLBACK_SECRET') || '';
@@ -33,6 +30,8 @@ const MAX_MARKDOWN_LENGTH = 60000;
 const MAX_NEW_SOLUTION_MARKDOWN_LENGTH = 50000;
 const MAX_TEXT_LENGTH = 240;
 const MAX_ISSUE_BODY_LENGTH = 62000;
+
+const SUBMISSION_COLUMNS = 'id,submission_type,status,title,target_doc_id,issue_number,issue_url,pr_number,pr_url,failure_reason,correction_conflict,updated_at,created_at';
 
 const SUBMISSION_LABELS = [
   { name: 'submission:new-solution', color: '2e8555', description: '站内投稿：新增题解' },
@@ -44,31 +43,6 @@ const SUBMISSION_LABELS = [
   { name: 'submission:converted', color: '6b7280', description: '投稿已转换为 PR' },
   { name: 'submission:conflict', color: 'b91c1c', description: '投稿基准版本或目标路径与当前仓库冲突' },
 ];
-
-let supabaseClient: ReturnType<typeof createClient> | null = null;
-
-function getSupabase() {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
-  if (!supabaseClient) {
-    supabaseClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-  }
-  return supabaseClient;
-}
-
-function getApiPath(req: Request) {
-  const url = new URL(req.url);
-  const marker = '/content-submissions';
-  const markerIndex = url.pathname.indexOf(marker);
-  const path = markerIndex >= 0
-    ? url.pathname.slice(markerIndex + marker.length)
-    : url.pathname;
-  return path || '/';
-}
 
 type SubmissionType = 'new_solution' | 'correction' | 'admission_data' | 'experience';
 
@@ -296,38 +270,19 @@ function publicSubmission(row: Record<string, unknown>) {
   };
 }
 
-function requireCallbackSecret(req: Request) {
+function callbackAuthError(req: Request) {
   if (!CONTENT_SUBMISSION_CALLBACK_SECRET) {
-    return { response: errorResponse(500, 'callback_secret_missing', 'CONTENT_SUBMISSION_CALLBACK_SECRET is not configured.') };
+    return errorResponse(500, 'callback_secret_missing', 'CONTENT_SUBMISSION_CALLBACK_SECRET is not configured.');
   }
 
   const headerSecret = req.headers.get('x-kai-submission-callback-secret')?.trim() || '';
   const bearerSecret = getBearerToken(req) || '';
   const supplied = headerSecret || bearerSecret;
   if (!supplied || supplied !== CONTENT_SUBMISSION_CALLBACK_SECRET) {
-    return { response: errorResponse(403, 'invalid_callback_secret', 'Invalid callback secret.') };
+    return errorResponse(403, 'invalid_callback_secret', 'Invalid callback secret.');
   }
 
-  return { ok: true };
-}
-
-async function requireUser(req: Request) {
-  const supabase = getSupabase();
-  if (!supabase) {
-    return { response: errorResponse(500, 'server_not_configured', 'Supabase Edge Function is not configured.') };
-  }
-
-  const token = getBearerToken(req);
-  if (!token) {
-    return { response: errorResponse(401, 'missing_auth', 'Login is required.') };
-  }
-
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) {
-    return { response: errorResponse(401, 'invalid_auth', 'Invalid or expired login session.') };
-  }
-
-  return { user: data.user };
+  return null;
 }
 
 function validateSubmission(body: Record<string, unknown>, publicAuthor: string) {
@@ -612,7 +567,7 @@ async function listSubmissions(userId: string) {
 
   const { data, error } = await supabase
     .from('content_submissions')
-    .select('id,submission_type,status,title,target_doc_id,issue_number,issue_url,pr_number,pr_url,failure_reason,correction_conflict,updated_at,created_at')
+    .select(SUBMISSION_COLUMNS)
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(50);
@@ -644,7 +599,7 @@ async function createSubmission(userId: string, body: Record<string, unknown>) {
   const publicAuthor = `${profile.nickname} #${String(profile.discriminator).padStart(5, '0')}`;
 
   const validation = validateSubmission(body, publicAuthor);
-  if ('error' in validation) return validation.error;
+  if (validation.error) return validation.error;
   const payload = validation.payload;
   let correctionDiff = '';
   if (payload.submissionType === 'correction') {
@@ -691,7 +646,7 @@ async function createSubmission(userId: string, body: Record<string, unknown>) {
   const payloadHash = await sha256Hex(canonicalPayload);
 
   const issueResult = await createGitHubIssue(payload, signature, correctionDiff);
-  if ('response' in issueResult) {
+  if (issueResult.response) {
     await supabase
       .from('content_submissions')
       .update({
@@ -713,7 +668,7 @@ async function createSubmission(userId: string, body: Record<string, unknown>) {
       payload_signature: signature,
     })
     .eq('id', inserted.id)
-    .select('id,submission_type,status,title,target_doc_id,issue_number,issue_url,pr_number,pr_url,failure_reason,correction_conflict,updated_at,created_at')
+    .select(SUBMISSION_COLUMNS)
     .single();
 
   if (updateError) return submissionDatabaseErrorResponse(updateError, 'submission_update_failed');
@@ -803,18 +758,18 @@ Deno.serve(async (req) => {
     return withCors(req, errorResponse(403, 'origin_not_allowed', 'Origin is not allowed.'));
   }
 
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) {
+  if (!hasSupabaseConfig) {
     return withCors(req, errorResponse(500, 'server_not_configured', 'Supabase Edge Function is not configured.'));
   }
 
-  const path = getApiPath(req);
+  const path = getApiPath(req, '/content-submissions');
   if (path === '/conversion') {
     if (req.method !== 'POST') {
       return withCors(req, errorResponse(405, 'method_not_allowed', 'Method not allowed.'));
     }
 
-    const callbackAuth = requireCallbackSecret(req);
-    if ('response' in callbackAuth) return withCors(req, callbackAuth.response);
+    const authError = callbackAuthError(req);
+    if (authError) return withCors(req, authError);
 
     try {
       const body = await readJsonBody(req);
@@ -825,7 +780,7 @@ Deno.serve(async (req) => {
     }
   }
 
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, errorResponse);
   if ('response' in auth) return withCors(req, auth.response);
 
   try {

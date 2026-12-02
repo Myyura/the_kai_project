@@ -1,3 +1,5 @@
+import type {SupabaseClient} from 'npm:@supabase/supabase-js@2.98.0';
+
 export type CatalogContentPointer = Record<string, unknown>;
 
 export const DOCUMENT_CATALOG_SELECT = [
@@ -27,6 +29,23 @@ export const DOCUMENT_CATALOG_SELECT = [
   'content_path',
   'updated_at',
 ].join(',');
+
+export async function findCatalogDocument(client: SupabaseClient, docId: string): Promise<CatalogContentPointer | null> {
+  const current = await client.from('document_catalog').select(DOCUMENT_CATALOG_SELECT)
+    .eq('doc_id', docId).maybeSingle();
+  if (current.error) throw current.error;
+  if (current.data) return current.data as unknown as CatalogContentPointer;
+
+  const alias = await client.from('document_aliases').select('document_uuid')
+    .eq('doc_id', docId).maybeSingle();
+  if (alias.error) throw alias.error;
+  if (!alias.data?.document_uuid) return null;
+
+  const renamed = await client.from('document_catalog').select(DOCUMENT_CATALOG_SELECT)
+    .eq('document_uuid', alias.data.document_uuid).maybeSingle();
+  if (renamed.error) throw renamed.error;
+  return renamed.data as unknown as CatalogContentPointer | null;
+}
 
 export type PublishedDocument = {
   schemaVersion: 2;

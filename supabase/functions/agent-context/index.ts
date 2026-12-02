@@ -1,10 +1,9 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.98.0';
+import {getApiPath, getBearerToken, parsePositiveInt, readJsonBody} from '../_shared/http.ts';
+import {getSupabase} from '../_shared/supabase.ts';
 import {
   defaultCorsHeaders,
   errorResponse,
-  getBearerToken,
   jsonResponse,
-  readJsonBody,
 } from './http.ts';
 import {
   parsePrivateJwk,
@@ -13,19 +12,16 @@ import {
   verifyJwt,
 } from '../_shared/jwt.ts';
 import {
-  DOCUMENT_CATALOG_SELECT,
   fetchPublishedDocument,
+  findCatalogDocument,
   type PublishedDocument,
 } from '../_shared/published-content.ts';
 
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const AGENT_SERVICE_PUBLIC_JWK = Deno.env.get('AGENT_SERVICE_PUBLIC_JWK') || '';
 const AGENT_SESSION_PRIVATE_JWK = Deno.env.get('AGENT_SESSION_PRIVATE_JWK') || '';
 const AGENT_SESSION_PUBLIC_JWK = Deno.env.get('AGENT_SESSION_PUBLIC_JWK') || '';
 const SITE_URL = Deno.env.get('SITE_URL') || 'https://runjp.com';
 
-let supabaseClient: ReturnType<typeof createClient<any, 'public'>> | null = null;
 let servicePublicJwk: JsonWebKey | null = null;
 let sessionPublicJwk: JsonWebKey | null = null;
 
@@ -42,19 +38,6 @@ type AgentAuthResult =
   | { response: Response }
   | { ctx: AgentContext };
 
-function getSupabase() {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
-  if (!supabaseClient) {
-    supabaseClient = createClient<any, 'public'>(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-  }
-  return supabaseClient;
-}
-
 function getServicePublicJwk() {
   if (!servicePublicJwk) {
     servicePublicJwk = parsePublicJwk(AGENT_SERVICE_PUBLIC_JWK, 'AGENT_SERVICE_PUBLIC_JWK');
@@ -69,22 +52,6 @@ function getSessionPublicJwk() {
       : publicJwkFromPrivate(parsePrivateJwk(AGENT_SESSION_PRIVATE_JWK));
   }
   return sessionPublicJwk;
-}
-
-function getApiPath(req: Request) {
-  const url = new URL(req.url);
-  const marker = '/agent-context';
-  const markerIndex = url.pathname.indexOf(marker);
-  const path = markerIndex >= 0
-    ? url.pathname.slice(markerIndex + marker.length)
-    : url.pathname;
-  return path || '/';
-}
-
-function parsePositiveInt(value: string | null, fallback: number, max: number) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
-  return Math.min(Math.floor(parsed), max);
 }
 
 function hasScope(ctx: AgentContext, scope: string) {
@@ -436,31 +403,7 @@ async function handleDocument(docId: string) {
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase Edge Function is not configured.');
 
-  const initial = await supabase
-    .from('document_catalog')
-    .select(DOCUMENT_CATALOG_SELECT)
-    .eq('doc_id', docId)
-    .maybeSingle();
-
-  if (initial.error) throw initial.error;
-  let data = initial.data as unknown as Record<string, unknown> | null;
-  if (!data) {
-    const {data: alias, error: aliasError} = await supabase
-      .from('document_aliases')
-      .select('document_uuid')
-      .eq('doc_id', docId)
-      .maybeSingle();
-    if (aliasError) throw aliasError;
-    if (alias?.document_uuid) {
-      const current = await supabase
-        .from('document_catalog')
-        .select(DOCUMENT_CATALOG_SELECT)
-        .eq('document_uuid', alias.document_uuid)
-        .maybeSingle();
-      if (current.error) throw current.error;
-      data = current.data as unknown as Record<string, unknown> | null;
-    }
-  }
+  const data = await findCatalogDocument(supabase, docId);
   if (!data) return errorResponse(404, 'document_not_found', 'Document was not found.');
   const content = await fetchPublishedDocument(data, SITE_URL);
   return jsonResponse({item: publicDocument(content, data)});
@@ -575,7 +518,7 @@ async function handleCancel(body: Record<string, unknown>, ctx: AgentContext) {
 }
 
 async function handleRequest(req: Request, ctx: AgentContext) {
-  const path = getApiPath(req);
+  const path = getApiPath(req, '/agent-context');
   if (req.method === 'GET') {
     if (path === '/v1/context/profile') return await handleProfile(ctx);
     if (path === '/v1/context/study-summary') return await handleStudySummary(ctx);

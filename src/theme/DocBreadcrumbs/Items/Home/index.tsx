@@ -1,7 +1,7 @@
 import React, {type ReactNode} from 'react';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import IconHome from '@theme/Icon/Home';
+import NavigationIcon from '@site/src/components/NavigationIcon';
 import {useUiText} from '@site/src/i18n/useUiText';
 import styles from './styles.module.css';
 
@@ -14,7 +14,7 @@ export default function HomeBreadcrumbItem(): ReactNode {
         aria-label={t.homePage}
         className="breadcrumbs__link"
         href={homeHref}>
-        <IconHome className={styles.breadcrumbHomeIcon} />
+        <NavigationIcon symbolId="home" className={styles.breadcrumbHomeIcon} />
       </Link>
     </li>
   );

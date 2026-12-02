@@ -39,7 +39,6 @@ export function useDocNotes(docId) {
   const userId = user?.id || '';
   const cacheKey = userId && docId ? `${userId}:${docId}` : '';
   const [entry, setEntry] = useState(() => noteCache.get(cacheKey) || null);
-  const [loading, setLoading] = useState(Boolean(isLoggedIn));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const activeCacheKeyRef = useRef(cacheKey);
@@ -58,10 +57,8 @@ export function useDocNotes(docId) {
     const requestId = ++requestRef.current;
     if (!isLoggedIn || !docId) {
       setEntry(null);
-      setLoading(false);
       return null;
     }
-    setLoading(true);
     try {
       const value = await readNote(cacheKey, docId);
       if (requestRef.current !== requestId) return value;
@@ -79,8 +76,6 @@ export function useDocNotes(docId) {
     } catch (nextError) {
       if (requestRef.current === requestId && activeCacheKeyRef.current === cacheKey) setError(nextError);
       return null;
-    } finally {
-      if (requestRef.current === requestId && activeCacheKeyRef.current === cacheKey) setLoading(false);
     }
   }, [cacheKey, docId, isLoggedIn]);
 
@@ -97,7 +92,6 @@ export function useDocNotes(docId) {
         return;
       }
       requestRef.current += 1;
-      setLoading(false);
       noteCache.set(cacheKey, value);
       entryCacheKeyRef.current = cacheKey;
       setEntry(value);
@@ -117,7 +111,6 @@ export function useDocNotes(docId) {
     if (nextContent === previousContent) return latest;
 
     requestRef.current += 1;
-    setLoading(false);
     const optimistic = {
       id: docId,
       content: nextContent,
@@ -160,7 +153,6 @@ export function useDocNotes(docId) {
     content: visibleEntry?.content || '',
     updatedAt: visibleEntry?.updatedAt || null,
     patchNote,
-    loading,
     saving,
     error,
     refresh,

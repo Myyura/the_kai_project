@@ -1,24 +1,11 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const test = require('node:test');
-const babel = require('@babel/core');
-const transformModules = require('@babel/plugin-transform-modules-commonjs');
-const transformTypescript = require('@babel/plugin-transform-typescript');
+const createSourceLoader = require('./helpers/load-source.cjs');
 const { applyLineChanges } = require('../scripts/submission-utils');
 
-function loadModule(relativePath, typescript = false) {
-  const filename = path.resolve(__dirname, '..', relativePath);
-  const source = fs.readFileSync(filename, 'utf8');
-  const plugins = typescript ? [transformTypescript, transformModules] : [transformModules];
-  const transformed = babel.transformSync(source, { filename, plugins }).code;
-  const loaded = { exports: {} };
-  Function('module', 'exports', 'require', transformed)(loaded, loaded.exports, require);
-  return loaded.exports;
-}
-
-const serverDiff = loadModule('supabase/functions/content-submissions/diff.ts', true);
-const clientDiff = loadModule('src/services/correctionDiff.js');
+const load = createSourceLoader();
+const serverDiff = load('supabase/functions/content-submissions/diff.ts');
+const clientDiff = load('src/services/correctionDiff.js');
 
 test('server line changes reconstruct replacements, insertions, and deletions', () => {
   const cases = [
@@ -44,6 +31,12 @@ test('server unified diff and client preview report the same changed-line totals
   assert.equal(preview.additions, 2);
   assert.equal(preview.deletions, 1);
   assert.equal(preview.hunks.length, 1);
+  const [hunk] = preview.hunks;
+  assert.equal(hunk.header, '@@ -1,4 +1,5 @@');
+  assert.equal(unified.split('\n')[2], hunk.header);
+  assert.deepEqual(hunk.lines.map(({oldLine, newLine}) => [oldLine, newLine]), [
+    [1, 1], [2, null], [null, 2], [3, 3], [null, 4], [4, 5],
+  ]);
   assert.match(unified, /^--- a\/docs\/sample\.md/m);
   assert.match(unified, /^-beta$/m);
   assert.match(unified, /^\+BETA$/m);

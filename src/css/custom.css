@@ -40,7 +40,6 @@
   --kai-action-foreground: #ffffff;
   --kai-cyan: #35c6d9;
   --kai-cyan-rgb: 53, 198, 217;
-  --kai-gold: #f0b84a;
   --kai-gold-rgb: 240, 184, 74;
   
   /* Kai 组件角色变量（Soft UI：大圆角、微层次、近乎无阴影） */
@@ -57,7 +56,6 @@
   --kai-overlay-bg: rgba(15, 23, 42, 0.56);
   --kai-z-overlay: 10000;
   --kai-z-toast: 10100;
-  --kai-section-space: clamp(4rem, 8vw, 7rem);
   --kai-content-width: 1120px;
   --custom-transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, color 0.2s ease, transform 0.2s ease;
   --custom-transition-fast: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
@@ -101,10 +99,9 @@
   --kai-danger-solid: #dc2626;
   /* 分类强调色（标签/笔记等分类编码） */
   --kai-indigo: #4f46e5;
-  --kai-indigo-rgb: 79, 70, 229;
   --kai-violet: #6d28d9;
   --kai-violet-rgb: 139, 92, 246;
-  /* 金色文本（浅底上图标/强调；与品牌金 --kai-gold 同族） */
+  /* 浅色背景上的金色图标与强调文本 */
   --kai-gold-text: #b87a0e;
   /* 输入框焦点环（与全局 :focus-visible outline 互补的盒阴影形式） */
   --kai-focus-ring: 0 0 0 3px rgba(var(--theme-accent-rgb), 0.12);
@@ -473,14 +470,6 @@ a.button,
   box-shadow: 0 4px 16px rgba(53, 198, 217, 0.35);
 }
 
-/* Reduce title size in blog list (all-articles and tag-filtered lists) */
-.blog-list-page h2[class*="title"],
-.blog-tags-post-list-page h2[class*="title"],
-.blog-authors-posts-page h2[class*="title"]
-{
-  font-size: 1.5rem;
-}
-
 /* Reduce title size in blog page */
 .blog-post-page h1[class*="title"]
 {
@@ -649,30 +638,6 @@ a.button,
   padding-top: 8px; 
   border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
-
-/* 社交媒体图标区 */
-.footer__social-links {
-  display: flex;
-  gap: 8px; 
-  margin-top: 10px; 
-}
-
-.footer__social-link {
-  width: 32px; 
-  height: 32px; 
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
-  transition: var(--custom-transition);
-}
-
-.footer__social-link:hover {
-  background: var(--ifm-color-primary);
-  transform: translateY(-3px);
-}
-
 
 @media only screen and (max-width: 996px) {
   .footer__col {

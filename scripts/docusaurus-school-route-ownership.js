@@ -92,10 +92,6 @@ function inspectDocsSourcePath(sourcePath, schoolIds) {
   return {matched: true, owner, relativePath};
 }
 
-function getDocSourceSchoolId(sourcePath, schoolIds) {
-  return inspectDocsSourcePath(sourcePath, schoolIds).owner;
-}
-
 function getRouteDocSourceOwnership(route, schoolIds) {
   const moduleSource = extractModulePath(route?.modules?.content);
   const metadataSource = route?.metadata?.sourceFilePath;
@@ -520,35 +516,4 @@ function buildRouteOwnership(siteProps, schoolIds) {
   return ownership;
 }
 
-function classifyRoutePath(pathname, ownership) {
-  assertPathname(pathname);
-  if (!(ownership instanceof Map)) {
-    throw new TypeError('ownership must be a Map returned by buildRouteOwnership().');
-  }
-  if (!ownership.has(pathname)) {
-    throw new Error(`Route pathname ${JSON.stringify(pathname)} has no ownership entry.`);
-  }
-  return ownership.get(pathname);
-}
-
-module.exports = {
-  DOCS_PLUGIN_NAME,
-  SHARED_ROUTE_OWNER,
-  assertExpectedRoutesPresent,
-  buildDocsOwnershipIndex,
-  buildRouteOwnership,
-  buildVersionOwnership,
-  classifyRoute,
-  classifyRoutePath,
-  collectSidebarItemOwners,
-  extractModulePath,
-  flattenLeafRoutes,
-  getDocSourceSchoolId,
-  getDocsLoadedVersions,
-  getRouteDocSourceOwnership,
-  getSidebarCategoryOwnership,
-  inspectDocsSourcePath,
-  normalizeSchoolIds,
-  registerOwnership,
-  resolveSingleSchoolOwner,
-};
+module.exports = {buildRouteOwnership, inspectDocsSourcePath};

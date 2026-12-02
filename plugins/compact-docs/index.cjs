@@ -14,6 +14,23 @@ async function compactDocsPlugin(context, options) {
     // Keep the exact upstream name. Docusaurus docs client helpers and themes
     // look up this plugin data by name and id.
     name: 'docusaurus-plugin-content-docs',
+    configureWebpack(...args) {
+      const config = upstreamPlugin.configureWebpack(...args);
+      return {
+        ...config,
+        module: {
+          ...config.module,
+          rules: [...config.module.rules, {
+            // Both renderers use the original sidebar components, including
+            // their navigation, ARIA attributes and collapsed-state handling.
+            test: /[\\/]@docusaurus[\\/]theme-classic[\\/](?:lib|src)[\\/]theme[\\/]DocSidebarItem[\\/]/,
+            resolve: {
+              alias: {'@docusaurus/theme-common$': require.resolve('./sidebarThemeCommon.js')},
+            },
+          }],
+        },
+      };
+    },
     async contentLoaded({content, actions}) {
       const taxonomy = require(path.join(context.siteDir, 'src/data/tagTaxonomy'));
       const {buildApiData} = require(path.join(context.siteDir, 'scripts/api-data'));

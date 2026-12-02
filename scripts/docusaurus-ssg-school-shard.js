@@ -25,7 +25,10 @@ const {
   parseSchoolShardEnvironment,
 } = require('./docusaurus-school-shards');
 
-const MAX_REPORTED_ROUTES = 10;
+const {assertSingleLocale} = require('./docusaurus-bundle-target');
+const {assertRecord, assertRouteSetEqual} = require('./docusaurus-school-shard-validation');
+const {buildRouteOwnership} = require('./docusaurus-school-route-ownership');
+
 const SERVER_BUNDLE_DIRECTORY = '__server';
 
 function getDocusaurusInternals() {
@@ -35,10 +38,6 @@ function getDocusaurusInternals() {
   return {PerfLogger, executeSSG, loadSite};
 }
 
-function getRouteOwnershipBuilder() {
-  return require('./docusaurus-school-route-ownership').buildRouteOwnership;
-}
-
 function prepareSsgEnvironment(environment = process.env) {
   environment.BABEL_ENV = 'production';
   environment.NODE_ENV = 'production';
@@ -46,72 +45,9 @@ function prepareSsgEnvironment(environment = process.env) {
   return environment;
 }
 
-function assertSingleLocale(i18n, locale = BUILD_LOCALE) {
-  if (
-    i18n.defaultLocale !== locale
-    || i18n.currentLocale !== locale
-    || i18n.locales.length !== 1
-    || i18n.locales[0] !== locale
-  ) {
-    throw new Error(
-      `School-sharded SSG requires exactly one ${locale} locale. Received `
-        + `${JSON.stringify({
-          currentLocale: i18n.currentLocale,
-          defaultLocale: i18n.defaultLocale,
-          locales: i18n.locales,
-        })}.`,
-    );
-  }
-}
-
-function assertRecord(value, description) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${description} must be an object.`);
-  }
-  return value;
-}
-
-function formatRoutes(routes) {
-  const shown = routes.slice(0, MAX_REPORTED_ROUTES);
-  const suffix = routes.length > shown.length
-    ? ` (and ${routes.length - shown.length} more)`
-    : '';
-  return `${shown.map((route) => JSON.stringify(route)).join(', ')}${suffix}`;
-}
-
 function assertCollectedDataMatchesRoutes(routePaths, collectedData) {
-  if (!Array.isArray(routePaths) || routePaths.some((route) => typeof route !== 'string')) {
-    throw new Error('School shard route paths must be an array of strings.');
-  }
   assertRecord(collectedData, 'School shard collectedData');
-
-  const expected = new Set();
-  const duplicates = new Set();
-  for (const routePath of routePaths) {
-    if (expected.has(routePath)) duplicates.add(routePath);
-    expected.add(routePath);
-  }
-  if (duplicates.size > 0) {
-    throw new Error(
-      `School shard route paths contain duplicates: `
-        + `${formatRoutes([...duplicates].sort())}.`,
-    );
-  }
-
-  const actualRoutes = Object.keys(collectedData);
-  const actual = new Set(actualRoutes);
-  const missing = [...expected]
-    .filter((routePath) => !actual.has(routePath))
-    .sort((left, right) => left.localeCompare(right, 'en'));
-  const extra = actualRoutes
-    .filter((routePath) => !expected.has(routePath))
-    .sort((left, right) => left.localeCompare(right, 'en'));
-  if (missing.length > 0 || extra.length > 0) {
-    const details = [];
-    if (missing.length > 0) details.push(`missing ${formatRoutes(missing)}`);
-    if (extra.length > 0) details.push(`extra ${formatRoutes(extra)}`);
-    throw new Error(`School shard SSG route set mismatch: ${details.join('; ')}.`);
-  }
+  assertRouteSetEqual(Object.keys(collectedData), routePaths, 'School shard SSG');
   return collectedData;
 }
 
@@ -179,7 +115,7 @@ async function runSchoolShardSsg({
   parseShard = parseSchoolShardEnvironment,
   discoverSchools = discoverSchoolIds,
   applyShard = applySchoolShardToSite,
-  createRouteOwnership,
+  createRouteOwnership = buildRouteOwnership,
   verifyArtifacts = assertSsgInputArtifacts,
   writeShardData = writeSerializedShardData,
   remove = fs.promises.rm,
@@ -214,7 +150,7 @@ async function runSchoolShardSsg({
 
   const schoolIds = discoverSchools(siteDir);
   const site = await applyShard(fullSite, shard, schoolIds, {
-    createRouteOwnership: createRouteOwnership || getRouteOwnershipBuilder(),
+    createRouteOwnership,
   });
   const routePaths = [...site.props.routesPaths];
   const execute = () => docusaurus.executeSSG({
@@ -270,20 +206,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = {
-  MAX_REPORTED_ROUTES,
-  SERVER_BUNDLE_DIRECTORY,
-  assertCollectedDataMatchesRoutes,
-  assertExpectedServerBundleDirectory,
-  assertRecord,
-  assertSingleLocale,
-  assertSsgInputArtifacts,
-  createAtomicTemporaryPath,
-  formatRoutes,
-  getDocusaurusInternals,
-  getRouteOwnershipBuilder,
-  main,
-  prepareSsgEnvironment,
-  runSchoolShardSsg,
-  writeSerializedShardData,
-};
+module.exports = {assertCollectedDataMatchesRoutes, runSchoolShardSsg, writeSerializedShardData};

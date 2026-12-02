@@ -1,4 +1,5 @@
 const taxonomy = require('../src/data/tagTaxonomy');
+const {getTopicShortId} = require('./generate-docusaurus-tags');
 
 function normalizeTagValue(value) {
   return String(value ?? '').trim();
@@ -33,9 +34,10 @@ function buildTagLookup() {
   }
 
   for (const [id, meta] of Object.entries(taxonomy.schoolTags || {})) {
-    schoolTags.set(id, { kind: 'school', id, ...meta });
+    const school = { kind: 'school', id, ...meta };
+    schoolTags.set(id, school);
     if (meta.universityId) {
-      schoolTagsByUniversityId.set(meta.universityId, { kind: 'school', id, ...meta });
+      schoolTagsByUniversityId.set(meta.universityId, school);
     }
   }
 
@@ -81,13 +83,6 @@ function buildTagLookup() {
 
 const LOOKUP = buildTagLookup();
 
-function getTopicShortId(topicId, topic = {}) {
-  const prefix = topic.subsubject ? `${topic.subsubject}.` : '';
-  return prefix && topicId.startsWith(prefix)
-    ? topicId.slice(prefix.length)
-    : topicId.split('.').pop();
-}
-
 function classifyTag(rawTag) {
   const tag = normalizeTagValue(rawTag);
   if (!tag) return { kind: 'empty', id: tag };
@@ -103,20 +98,6 @@ function classifyTag(rawTag) {
 function getSchoolTagForUniversity(universityId) {
   if (!universityId) return null;
   return LOOKUP.schoolTagsByUniversityId.get(universityId) || null;
-}
-
-function getSubsubjectInfo(subsubjectId) {
-  return LOOKUP.subsubjectTags.get(subsubjectId) || null;
-}
-
-function getTopicSubjectIds(info) {
-  if (!info || info.kind !== 'topic') return [];
-  return [info.primarySubjectId].filter(Boolean);
-}
-
-function getTopicRelatedSubjectIds(info) {
-  if (!info || info.kind !== 'topic') return [];
-  return info.relatedSubjectIds || [];
 }
 
 function resolveDocumentTags(tags, { universityId } = {}) {
@@ -152,7 +133,7 @@ function resolveDocumentTags(tags, { universityId } = {}) {
     }
 
     if (info.kind === 'topic') {
-      for (const subjectId of getTopicSubjectIds(info)) addUnique(subjectIds, subjectId);
+      addUnique(subjectIds, info.primarySubjectId);
       addUnique(subsubjectIds, info.subsubjectId);
       addUnique(topicIds, info.id);
       learningTags.push({
@@ -160,8 +141,8 @@ function resolveDocumentTags(tags, { universityId } = {}) {
         tag,
         id: info.id,
         short_id: info.shortId,
-        subject_ids: getTopicSubjectIds(info),
-        related_subject_ids: getTopicRelatedSubjectIds(info),
+        subject_ids: [info.primarySubjectId].filter(Boolean),
+        related_subject_ids: info.relatedSubjectIds || [],
         primary_subject_id: info.primarySubjectId,
         subsubject_id: info.subsubjectId,
       });
@@ -316,11 +297,8 @@ function getKnownTagIds() {
 module.exports = {
   taxonomy,
   classifyTag,
-  getTopicShortId,
-  getTopicRelatedSubjectIds,
   getKnownTagIds,
   getSchoolTagForUniversity,
-  getSubsubjectInfo,
   resolveDocumentTags,
   validateTags,
 };

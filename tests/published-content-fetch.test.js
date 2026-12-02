@@ -66,3 +66,27 @@ test('published caches isolate origins and revisions and still validate cached r
   await assert.rejects(fetchPublishedDocument({...pointer, content_hash: ''}, 'https://runjp.com'), /hash/);
   assert.equal(urls.length, 3);
 });
+
+test('catalog lookup prefers the current doc ID and follows a renamed ID to the same UUID', async () => {
+  const {findCatalogDocument} = createSourceLoader()('supabase/functions/_shared/published-content.ts');
+  const current = {...pointer, doc_id: 'school/current'};
+  const aliases = [{doc_id: 'school/previous', document_uuid: uuid}];
+  const reads = [];
+  const client = {
+    from(table) {
+      reads.push(table);
+      const rows = table === 'document_catalog' ? [current] : aliases;
+      return {
+        select() { return this; },
+        eq(key, value) {
+          const data = rows.find(row => row[key] === value) || null;
+          return {maybeSingle: async () => ({data})};
+        },
+      };
+    },
+  };
+  assert.equal(await findCatalogDocument(client, current.doc_id), current);
+  assert.deepEqual(reads, ['document_catalog']);
+  assert.equal(await findCatalogDocument(client, aliases[0].doc_id), current);
+  assert.equal(await findCatalogDocument(client, 'school/unknown'), null);
+});

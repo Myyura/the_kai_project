@@ -1,19 +1,18 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.98.0';
+import {getApiPath, getBearerToken, parsePositiveInt} from '../_shared/http.ts';
+import {getSupabase, hasSupabaseConfig} from '../_shared/supabase.ts';
 import {
   corsHeaders,
   errorResponse,
-  getBearerToken,
   jsonResponse,
 } from './http.ts';
 import { sha256Hex } from '../_shared/crypto.ts';
 import {
   DOCUMENT_CATALOG_SELECT,
   fetchPublishedDocument,
+  findCatalogDocument,
   type PublishedDocument,
 } from '../_shared/published-content.ts';
 
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const API_LOG_SALT = Deno.env.get('API_LOG_SALT') || '';
 const API_VERSION = 'v1';
 const SITE_URL = Deno.env.get('SITE_URL') || 'https://runjp.com';
@@ -23,21 +22,7 @@ const DEFAULT_PAGE_LIMIT = 100;
 const MAX_PAGE_LIMIT = 500;
 const CONTENT_PAGE_LIMIT = 50;
 
-let supabaseClient: ReturnType<typeof createClient<any, 'public'>> | null = null;
 let catalogCache: { expiresAt: number; body: Record<string, unknown>; resultCount: number } | null = null;
-
-function getSupabase() {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
-  if (!supabaseClient) {
-    supabaseClient = createClient<any, 'public'>(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-  }
-  return supabaseClient;
-}
 
 type ApiKey = {
   id: string;
@@ -78,16 +63,6 @@ function withEnvelope(payload: Record<string, unknown>) {
     contentNotice: CONTENT_NOTICE,
     ...payload,
   };
-}
-
-function getApiPath(req: Request) {
-  const url = new URL(req.url);
-  const marker = '/kai-api';
-  const markerIndex = url.pathname.indexOf(marker);
-  const path = markerIndex >= 0
-    ? url.pathname.slice(markerIndex + marker.length)
-    : url.pathname;
-  return path || '/';
 }
 
 function getQueryParams(req: Request) {
@@ -219,12 +194,6 @@ async function enforceRateLimit(apiKey: ApiKey): Promise<RateLimitResult> {
   }
 
   return { allowed: true };
-}
-
-function parsePositiveInt(value: string | null, fallback: number, max: number) {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
-  return Math.min(Math.floor(parsed), max);
 }
 
 function publicExamRow(row: Record<string, unknown>, content: PublishedDocument | null = null) {
@@ -456,31 +425,7 @@ async function fetchExamDetail(docId: string, ctx: RequestContext) {
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase Edge Function is not configured.');
 
-  const initial = await supabase
-    .from('document_catalog')
-    .select(DOCUMENT_CATALOG_SELECT)
-    .eq('doc_id', docId)
-    .maybeSingle();
-
-  if (initial.error) throw initial.error;
-  let data = initial.data as unknown as Record<string, unknown> | null;
-  if (!data) {
-    const {data: alias, error: aliasError} = await supabase
-      .from('document_aliases')
-      .select('document_uuid')
-      .eq('doc_id', docId)
-      .maybeSingle();
-    if (aliasError) throw aliasError;
-    if (alias?.document_uuid) {
-      const current = await supabase
-        .from('document_catalog')
-        .select(DOCUMENT_CATALOG_SELECT)
-        .eq('document_uuid', alias.document_uuid)
-        .maybeSingle();
-      if (current.error) throw current.error;
-      data = current.data as unknown as Record<string, unknown> | null;
-    }
-  }
+  const data = await findCatalogDocument(supabase, docId);
   if (!data) {
     ctx.resultCount = 0;
     return jsonResponse(withEnvelope({
@@ -525,13 +470,13 @@ Deno.serve(async (req) => {
 
   const ctx: RequestContext = {
     apiKey: null,
-    path: getApiPath(req),
+    path: getApiPath(req, '/kai-api'),
     queryParams: getQueryParams(req),
     startedAt: Date.now(),
     resultCount: null,
   };
 
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY || !API_LOG_SALT) {
+  if (!hasSupabaseConfig || !API_LOG_SALT) {
     const response = errorResponse(500, 'server_not_configured', 'Supabase Edge Function is not configured.');
     scheduleLogRequest(req, ctx, response.status);
     return response;

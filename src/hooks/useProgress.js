@@ -35,9 +35,6 @@ export const getReviewInfo = (updatedAt, reviewCount = 0) => {
 export function useDocProgress(docId, title, permalink, tags) {
   const {isLoggedIn, user} = useAuth();
   const [entry, setEntry] = useState(null);
-  const [loading, setLoading] = useState(Boolean(isLoggedIn));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
   const scope = `${user?.id || ''}:${docId}`;
   const currentScopeRef = useRef(scope);
   currentScopeRef.current = scope;
@@ -46,32 +43,22 @@ export function useDocProgress(docId, title, permalink, tags) {
 
   useEffect(() => {
     setEntry(null);
-    setSaving(false);
-    setError(null);
   }, [scope]);
 
   const refresh = useCallback(async () => {
     const requestId = ++requestRef.current;
     if (!isLoggedIn || !docId) {
       setEntry(null);
-      setLoading(false);
       return null;
     }
     const isCurrent = () => currentScopeRef.current === scope && requestRef.current === requestId;
-    setLoading(true);
     try {
       const {fetchDocProgress} = await import('../services/studyDataService');
       const value = await fetchDocProgress(docId);
-      if (isCurrent()) {
-        setEntry(value);
-        setError(null);
-      }
+      if (isCurrent()) setEntry(value);
       return value;
-    } catch (nextError) {
-      if (isCurrent()) setError(nextError);
+    } catch {
       return null;
-    } finally {
-      if (isCurrent()) setLoading(false);
     }
   }, [docId, isLoggedIn, scope]);
 
@@ -83,7 +70,6 @@ export function useDocProgress(docId, title, permalink, tags) {
       if (event.detail?.docId === docId) {
         requestRef.current += 1;
         setEntry(event.detail.value || null);
-        setLoading(false);
       } else void refresh();
     });
     return () => {
@@ -100,9 +86,6 @@ export function useDocProgress(docId, title, permalink, tags) {
     const isCurrent = () => currentScopeRef.current === scope && mutationRef.current === mutationId;
     const previous = entry;
     setEntry(nextEntry);
-    setLoading(false);
-    setSaving(true);
-    setError(null);
     try {
       if (!nextEntry) {
         const {deleteDocProgress} = await import('../services/studyDataService');
@@ -119,14 +102,9 @@ export function useDocProgress(docId, title, permalink, tags) {
       });
       if (isCurrent()) setEntry(saved);
       return saved;
-    } catch (nextError) {
-      if (isCurrent()) {
-        setEntry(previous);
-        setError(nextError);
-      }
+    } catch {
+      if (isCurrent()) setEntry(previous);
       return null;
-    } finally {
-      if (isCurrent()) setSaving(false);
     }
   }, [docId, entry, scope, user?.id]);
 
@@ -163,7 +141,6 @@ export function useDocProgress(docId, title, permalink, tags) {
     refreshReview,
     entry?.updatedAt || null,
     entry?.reviewCount || 0,
-    {loading, saving, error, refresh},
   ];
 }
 

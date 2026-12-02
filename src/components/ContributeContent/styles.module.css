@@ -78,8 +78,7 @@
 }
 
 .panel,
-.noticePanel,
-.loadingPanel {
+.noticePanel {
   border: 1px solid var(--custom-card-border);
   border-radius: var(--custom-border-radius);
   background: var(--custom-card-bg);
@@ -90,8 +89,7 @@
   padding: 1.5rem;
 }
 
-.noticePanel,
-.loadingPanel {
+.noticePanel {
   display: flex;
   flex-direction: column;
   align-items: center;

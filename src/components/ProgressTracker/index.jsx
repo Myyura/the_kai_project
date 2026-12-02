@@ -32,7 +32,6 @@ function ProgressGate({ t, type = 'login' }) {
 function ProgressTrackerContent({ docId, title, permalink, tags }) {
   const [status, setStatus, refreshReview, updatedAt, reviewCount] = useDocProgress(docId, title, permalink, tags);
   const [justRefreshed, setJustRefreshed] = React.useState(false);
-  const [refreshLocked, setRefreshLocked] = React.useState(false);
   const refreshLockedRef = React.useRef(false);
   const unlockTimerRef = React.useRef(null);
   const t = useUiText('progressTracker');
@@ -48,12 +47,10 @@ function ProgressTrackerContent({ docId, title, permalink, tags }) {
   const handleRefresh = () => {
     if (refreshLockedRef.current) return;
     refreshLockedRef.current = true;
-    setRefreshLocked(true);
     refreshReview();
     setJustRefreshed(true);
     unlockTimerRef.current = setTimeout(() => {
       refreshLockedRef.current = false;
-      setRefreshLocked(false);
       setJustRefreshed(false);
     }, 2000);
   };
@@ -89,7 +86,7 @@ function ProgressTrackerContent({ docId, title, permalink, tags }) {
               onClick={handleRefresh}
               className={`${styles.btn} ${justRefreshed ? styles.btnRefreshed : isLastRound ? styles.btnFinal : styles.btnRefresh}`}
               title={isLastRound ? t.reviewedFinalTitle : t.reviewedTitle}
-              disabled={refreshLocked}
+              disabled={justRefreshed}
             >
               <FaSyncAlt className={`${styles.btnIcon} ${justRefreshed ? styles.spinOnce : ''}`} />
               <span className={styles.btnText}>{isLastRound ? t.reviewedFinal : t.reviewed}</span>

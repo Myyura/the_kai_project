@@ -1,16 +1,13 @@
-import { createClient } from 'npm:@supabase/supabase-js@2.98.0';
+import {readJsonBody} from '../_shared/http.ts';
+import {getSupabase, hasSupabaseConfig, requireUser} from '../_shared/supabase.ts';
 import {
   errorResponse,
-  getBearerToken,
   isAllowedOrigin,
   jsonResponse,
-  readJsonBody,
   withCors,
 } from './http.ts';
 import { parsePrivateJwk, signJwt } from '../_shared/jwt.ts';
 
-const SUPABASE_URL = Deno.env.get('SUPABASE_URL') || '';
-const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
 const AGENT_BASE_URL = Deno.env.get('AGENT_BASE_URL') || '';
 const AGENT_SESSION_PRIVATE_JWK = Deno.env.get('AGENT_SESSION_PRIVATE_JWK') || '';
 const SITE_URL = Deno.env.get('SITE_URL') || 'https://runjp.com';
@@ -19,7 +16,6 @@ const SESSION_TTL_SECONDS = Math.max(
   Number(Deno.env.get('AGENT_SESSION_TTL_SECONDS') || 900) || 900,
 );
 
-let supabaseClient: ReturnType<typeof createClient> | null = null;
 let privateJwk: JsonWebKey | null = null;
 
 type User = {
@@ -45,45 +41,13 @@ type EntitlementRow = {
   updated_at: string;
 };
 
-function getSupabase() {
-  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return null;
-  if (!supabaseClient) {
-    supabaseClient = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-  }
-  return supabaseClient;
-}
-
 function getPrivateJwk() {
   if (!privateJwk) privateJwk = parsePrivateJwk(AGENT_SESSION_PRIVATE_JWK);
   return privateJwk;
 }
 
 function isAgentConfigured() {
-  return Boolean(SUPABASE_URL && SERVICE_ROLE_KEY && AGENT_BASE_URL && AGENT_SESSION_PRIVATE_JWK);
-}
-
-async function requireUser(req: Request) {
-  const supabase = getSupabase();
-  if (!supabase) {
-    return { response: errorResponse(500, 'server_not_configured', 'Supabase Edge Function is not configured.') };
-  }
-
-  const token = getBearerToken(req);
-  if (!token) {
-    return { response: errorResponse(401, 'missing_auth', 'Login is required.') };
-  }
-
-  const { data, error } = await supabase.auth.getUser(token);
-  if (error || !data.user) {
-    return { response: errorResponse(401, 'invalid_auth', 'Invalid or expired login session.') };
-  }
-
-  return { user: data.user as User };
+  return Boolean(hasSupabaseConfig && AGENT_BASE_URL && AGENT_SESSION_PRIVATE_JWK);
 }
 
 async function ensureAgentLink(userId: string) {
@@ -402,7 +366,7 @@ Deno.serve(async (req) => {
     return withCors(req, errorResponse(403, 'origin_not_allowed', 'Origin is not allowed.'));
   }
 
-  const auth = await requireUser(req);
+  const auth = await requireUser(req, errorResponse);
   if ('response' in auth) return withCors(req, auth.response);
 
   try {

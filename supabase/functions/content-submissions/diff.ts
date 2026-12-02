@@ -1,61 +1,10 @@
+import {buildDiffHunks, createLineDiff, type DiffEntry} from '../_shared/markdown-diff.ts';
+
 export type CorrectionChange = {
   oldStart: number;
   oldLines: string[];
   newLines: string[];
 };
-
-type DiffEntry = {
-  type: 'context' | 'delete' | 'insert';
-  line: string;
-};
-
-export function normalizeMarkdown(value: string) {
-  return String(value || '').replace(/\r\n?/g, '\n');
-}
-
-function createLineDiff(originalValue: string, proposedValue: string) {
-  const original = normalizeMarkdown(originalValue).split('\n');
-  const proposed = normalizeMarkdown(proposedValue).split('\n');
-  const table = Array.from(
-    { length: original.length + 1 },
-    () => new Uint32Array(proposed.length + 1),
-  );
-
-  for (let oldIndex = original.length - 1; oldIndex >= 0; oldIndex -= 1) {
-    for (let newIndex = proposed.length - 1; newIndex >= 0; newIndex -= 1) {
-      table[oldIndex][newIndex] = original[oldIndex] === proposed[newIndex]
-        ? table[oldIndex + 1][newIndex + 1] + 1
-        : Math.max(table[oldIndex + 1][newIndex], table[oldIndex][newIndex + 1]);
-    }
-  }
-
-  const entries: DiffEntry[] = [];
-  let oldIndex = 0;
-  let newIndex = 0;
-  while (oldIndex < original.length && newIndex < proposed.length) {
-    if (original[oldIndex] === proposed[newIndex]) {
-      entries.push({ type: 'context', line: original[oldIndex] });
-      oldIndex += 1;
-      newIndex += 1;
-    } else if (table[oldIndex + 1][newIndex] >= table[oldIndex][newIndex + 1]) {
-      entries.push({ type: 'delete', line: original[oldIndex] });
-      oldIndex += 1;
-    } else {
-      entries.push({ type: 'insert', line: proposed[newIndex] });
-      newIndex += 1;
-    }
-  }
-  while (oldIndex < original.length) {
-    entries.push({ type: 'delete', line: original[oldIndex] });
-    oldIndex += 1;
-  }
-  while (newIndex < proposed.length) {
-    entries.push({ type: 'insert', line: proposed[newIndex] });
-    newIndex += 1;
-  }
-
-  return entries;
-}
 
 function buildLineChanges(entries: DiffEntry[]) {
   const changes: CorrectionChange[] = [];
@@ -88,39 +37,12 @@ function buildLineChanges(entries: DiffEntry[]) {
   return changes;
 }
 
-function formatUnifiedDiff(
-  entries: DiffEntry[],
-  sourcePath: string,
-  contextLines = 3,
-) {
-  const changedIndexes = entries
-    .map((entry, index) => (entry.type === 'context' ? -1 : index))
-    .filter((index) => index >= 0);
-  if (changedIndexes.length === 0) return '';
-
-  const ranges: Array<{ start: number; end: number }> = [];
-  for (const index of changedIndexes) {
-    const start = Math.max(0, index - contextLines);
-    const end = Math.min(entries.length, index + contextLines + 1);
-    const previous = ranges[ranges.length - 1];
-    if (previous && start <= previous.end) {
-      previous.end = Math.max(previous.end, end);
-    } else {
-      ranges.push({ start, end });
-    }
-  }
-
+function formatUnifiedDiff(entries: DiffEntry[], sourcePath: string) {
+  const hunks = buildDiffHunks(entries);
+  if (!hunks.length) return '';
   const output = [`--- a/${sourcePath}`, `+++ b/${sourcePath}`];
-  for (const { start, end } of ranges) {
-    const before = entries.slice(0, start);
-    const lines = entries.slice(start, end);
-    const oldBefore = before.filter((entry) => entry.type !== 'insert').length;
-    const newBefore = before.filter((entry) => entry.type !== 'delete').length;
-    const oldCount = lines.filter((entry) => entry.type !== 'insert').length;
-    const newCount = lines.filter((entry) => entry.type !== 'delete').length;
-    const oldStart = oldCount === 0 ? oldBefore : oldBefore + 1;
-    const newStart = newCount === 0 ? newBefore : newBefore + 1;
-    output.push(`@@ -${oldStart},${oldCount} +${newStart},${newCount} @@`);
+  for (const {header, lines} of hunks) {
+    output.push(header);
     for (const entry of lines) {
       const prefix = entry.type === 'insert' ? '+' : entry.type === 'delete' ? '-' : ' ';
       output.push(`${prefix}${entry.line}`);

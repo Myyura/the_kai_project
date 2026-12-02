@@ -3,6 +3,8 @@ const textDecoder = new TextDecoder();
 const KEY_CACHE_LIMIT = 16;
 const keyCache = new Map<string, Promise<CryptoKey>>();
 
+type JwtKey = JsonWebKey & { kid?: string };
+
 type JwtPayload = Record<string, unknown> & {
   iss?: string;
   aud?: string;
@@ -27,7 +29,7 @@ function base64UrlDecode(input: string) {
 function parseJwk(raw: string, name: string) {
   if (!raw) throw new Error(`${name} is not configured.`);
   try {
-    return JSON.parse(raw) as JsonWebKey;
+    return JSON.parse(raw) as JwtKey;
   } catch {
     throw new Error(`${name} must be a JSON Web Key.`);
   }
@@ -45,9 +47,8 @@ export function parsePublicJwk(raw: string, name = 'AGENT_SERVICE_PUBLIC_JWK') {
   return jwk;
 }
 
-export function publicJwkFromPrivate(jwk: JsonWebKey) {
-  const { kty, crv, x, y, alg, kid, ext } = jwk as JsonWebKey & { kid?: string };
-  return { kty, crv, x, y, alg, kid, ext } as JsonWebKey;
+export function publicJwkFromPrivate({ kty, crv, x, y, alg, kid, ext }: JwtKey): JwtKey {
+  return { kty, crv, x, y, alg, kid, ext };
 }
 
 function importJwtKey(jwk: JsonWebKey, usage: 'sign' | 'verify') {
@@ -106,7 +107,7 @@ function base64UrlEncode(input: Uint8Array | string) {
     .replace(/=+$/g, '');
 }
 
-export async function signJwt(payload: JwtPayload, privateJwk: JsonWebKey) {
+export async function signJwt(payload: JwtPayload, privateJwk: JwtKey) {
   const header = {
     alg: 'ES256',
     typ: 'JWT',

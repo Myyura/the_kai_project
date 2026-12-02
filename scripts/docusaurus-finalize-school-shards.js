@@ -26,8 +26,9 @@ const {
 } = require('./docusaurus-school-shards');
 const {buildRouteOwnership} = require('./docusaurus-school-route-ownership');
 
+const {assertRecord, assertRouteSetEqual, assertStringArray} = require('./docusaurus-school-shard-validation');
+
 const SERVER_BUNDLE_DIRECTORY = '__server';
-const MAX_REPORTED_ROUTES = 10;
 
 function getDocusaurusInternals() {
   const {PerfLogger} = require('@docusaurus/logger');
@@ -42,73 +43,6 @@ function prepareFinalizeEnvironment(environment = process.env) {
   environment.NODE_ENV = 'production';
   environment.DOCUSAURUS_CURRENT_LOCALE = BUILD_LOCALE;
   return environment;
-}
-
-function assertRecord(value, description) {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`${description} must be an object.`);
-  }
-  return value;
-}
-
-function assertStringArray(value, description) {
-  if (!Array.isArray(value) || value.some((entry) => typeof entry !== 'string')) {
-    throw new Error(`${description} must be an array of strings.`);
-  }
-  return value;
-}
-
-function formatRouteList(routes) {
-  const shown = routes.slice(0, MAX_REPORTED_ROUTES);
-  const suffix = routes.length > shown.length
-    ? ` (and ${routes.length - shown.length} more)`
-    : '';
-  return `${shown.map((route) => JSON.stringify(route)).join(', ')}${suffix}`;
-}
-
-function findDuplicateStrings(values) {
-  const seen = new Set();
-  const duplicates = new Set();
-  for (const value of values) {
-    if (seen.has(value)) duplicates.add(value);
-    seen.add(value);
-  }
-  return [...duplicates].sort((left, right) => left.localeCompare(right, 'en'));
-}
-
-function compareRouteSets(actualRoutes, expectedRoutes) {
-  const actual = new Set(actualRoutes);
-  const expected = new Set(expectedRoutes);
-  return {
-    missing: [...expected]
-      .filter((route) => !actual.has(route))
-      .sort((left, right) => left.localeCompare(right, 'en')),
-    extra: [...actual]
-      .filter((route) => !expected.has(route))
-      .sort((left, right) => left.localeCompare(right, 'en')),
-  };
-}
-
-function assertRouteSetEqual(actualRoutes, expectedRoutes, description) {
-  assertStringArray(actualRoutes, `${description} routes`);
-  assertStringArray(expectedRoutes, `${description} expected routes`);
-  const duplicates = findDuplicateStrings(actualRoutes);
-  if (duplicates.length > 0) {
-    throw new Error(
-      `${description} contains duplicate routes: ${formatRouteList(duplicates)}.`,
-    );
-  }
-  const {missing, extra} = compareRouteSets(actualRoutes, expectedRoutes);
-  if (missing.length > 0 || extra.length > 0) {
-    const details = [];
-    if (missing.length > 0) {
-      details.push(`missing ${formatRouteList(missing)}`);
-    }
-    if (extra.length > 0) {
-      details.push(`extra ${formatRouteList(extra)}`);
-    }
-    throw new Error(`${description} route set mismatch: ${details.join('; ')}.`);
-  }
 }
 
 function createExpectedShardSpecifications({
@@ -276,7 +210,7 @@ async function readShardPayload(filePath, specification, {
     );
   }
   try {
-    return validateShardPayload(deserialize(serialized), specification);
+    return deserialize(serialized);
   } catch (error) {
     throw new Error(
       `Invalid serialized school shard ${specification.shard.id} at ${filePath}.`,
@@ -334,9 +268,6 @@ function mapCollectedData(collectedData, select) {
 }
 
 async function executePluginsPostBuild({plugins, props, collectedData}) {
-  const head = props.siteConfig.future.v4.removeLegacyPostBuildHeadAttribute
-    ? {}
-    : mapCollectedData(collectedData, (data) => data.metadata.helmet);
   const routesBuildMetadata = mapCollectedData(
     collectedData,
     (data) => data.metadata.public,
@@ -345,7 +276,8 @@ async function executePluginsPostBuild({plugins, props, collectedData}) {
     if (!plugin.postBuild) return;
     await plugin.postBuild({
       ...props,
-      head,
+      // Docusaurus SSG worker threads require removeLegacyPostBuildHeadAttribute.
+      head: {},
       routesBuildMetadata,
       content: plugin.content,
     });
@@ -461,25 +393,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = {
-  SERVER_BUNDLE_DIRECTORY,
-  assertRouteSetEqual,
-  assertShardMetadata,
-  compareRouteSets,
-  createExpectedShardSpecifications,
-  executeBrokenLinksCheck,
-  executePluginsPostBuild,
-  finalizeSchoolShards,
-  findDuplicateStrings,
-  formatRouteList,
-  getDocusaurusInternals,
-  getTemporaryDirectories,
-  main,
-  mapCollectedData,
-  mergeShardPayloads,
-  prepareFinalizeEnvironment,
-  readExpectedShardPayloads,
-  readShardPayload,
-  removeTemporaryDirectories,
-  validateShardPayload,
-};
+module.exports = {finalizeSchoolShards, mergeShardPayloads};
