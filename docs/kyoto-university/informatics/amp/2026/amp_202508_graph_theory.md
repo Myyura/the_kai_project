@@ -1,39 +1,52 @@
 ---
-sidebar_label: 2025年8月実施 グラフ理論
+sidebar_label: 2025年8月実施 専門科目 問題2（グラフ理論）
+sidebar_position: 4
 tags:
   - Kyoto-University
   - Discrete-Mathematics.Graph-Theory.Connectivity
+  - Discrete-Mathematics.Graph-Algorithms.Depth-First-Search
+  - Discrete-Mathematics.Graph-Algorithms.Topological-Sort
 ---
-# 京都大学 情報学研究科 数理工学専攻 2025年8月実施 グラフ理論
+# 京都大学 情報学研究科 情報学専攻 数理工学コース 2025年8月実施 専門科目 問題2（グラフ理論）
 
 ## **Author**
 祭音Myyura
 
 ## **Description**
 
-[大学公表の原題](https://www.i.kyoto-u.ac.jp/assets/pdf/admission/examarchive/km_2025_amp.pdf)
-頂点集合 $V$,枝集合Aを持つ有向グラフ $G=(V,A)$ が与えられたものとする．$V$ に属する頂点の個数を $n$, $A$ に属する枝の本数を $m$ とする．
-任意の2頂点 $p,q \in V$ について，$p$から $q$ への有向路が存在するとき，$p \leadsto q$ とする．以下の問いに答えよ．
+頂点集合 $V$，枝集合 $A$ を持つ有向グラフ $G=(V,A)$ が与えられたものとする．$V$ に属する頂点の個数を $n$，$A$ に属する枝の本数を $m$ とする．任意の2頂点 $p,q\in V$ について，$p$ から $q$ への有向路が存在するとき，$p\leadsto q$ とする．以下の問いに答えよ．
 
-(1) $G$ に有向閉路が存在するか否かを $O(n+m)$ 時間で判定する手順を示せ．
+(i) $G$ に有向閉路が存在するか否かを $O(n+m)$ 時間で判定する手順を示せ．
 
-(2) 以下の (a),(b),(c) の各条件について，$G$ がその条件を満たすか否かを $O(n+m)$ 時
-間で判定する手順をそれぞれ示せ．
+(ii) 以下の (a),(b),(c) の各条件について，$G$ がその条件を満たすか否かを $O(n+m)$ 時間で判定する手順をそれぞれ示せ．
 
-- (a) どの2頂点 $p,q \in V \ (p \neq q)$ についても，$p \leadsto q$ と $q \leadsto p$ の高々一方が成り立つ．
-- (b) どの2頂点 $p,q \in V \ (p \neq q)$ についても，$p \leadsto q$ と $q \leadsto p$ の両方が成り立つ．
-- (c) どの2頂点 $p,q \in V \ (p \neq q)$ についても，$p \leadsto q$ と $q \leadsto p$ の少なくとも一方
-が成り立つ．
+- (a) どの2頂点 $p,q\in V$（$p\ne q$）についても，$p\leadsto q$ と $q\leadsto p$ の高々一方が成り立つ．
+- (b) どの2頂点 $p,q\in V$（$p\ne q$）についても，$p\leadsto q$ と $q\leadsto p$ の両方が成り立つ．
+- (c) どの2頂点 $p,q\in V$（$p\ne q$）についても，$p\leadsto q$ と $q\leadsto p$ の少なくとも一方が成り立つ．
+
+### English Translation
+
+Suppose that we are given a directed graph $G=(V,A)$ with a vertex set $V$ and an arc set $A$. We denote by $n$ the number of vertices in $V$ and by $m$ the number of arcs in $A$. For any two vertices $p,q\in V$, we write $p\leadsto q$ if there is a directed path from $p$ to $q$. Answer the following questions.
+
+(i) Show how to decide in $O(n+m)$ time whether there is a directed cycle in $G$ or not.
+
+(ii) For each condition of the following (a), (b) and (c), show how to decide in $O(n+m)$ time whether $G$ satisfies the condition or not.
+
+- (a) For any two vertices $p,q\in V$ ($p\ne q$), at most one of the following conditions holds: $p\leadsto q$ and $q\leadsto p$.
+- (b) For any two vertices $p,q\in V$ ($p\ne q$), both $p\leadsto q$ and $q\leadsto p$ hold.
+- (c) For any two vertices $p,q\in V$ ($p\ne q$), at least one of the following conditions holds: $p\leadsto q$ and $q\leadsto p$.
 
 ### 题目描述
 
-给定有向图 $G=(V,A)$，其中 $|V|=n$、$|A|=m$。若从顶点 $p$ 到顶点 $q$ 存在有向路，记作 $p\leadsto q$。回答：
+给定有向图 $G=(V,A)$，其中 $V$ 为顶点集，$A$ 为有向边集，$|V|=n$、$|A|=m$。若存在从顶点 $p$ 到顶点 $q$ 的有向路，记作 $p\leadsto q$。
 
-1. 给出在 $O(n+m)$ 时间内判定 $G$ 是否含有向回路的方法。
-2. 对下列每项性质，分别给出一个 $O(n+m)$ 时间判定方法：
-   1. 对任意不同顶点 $p,q$，$p\leadsto q$ 与 $q\leadsto p$ 至多一个成立；
-   2. 对任意不同顶点 $p,q$，$p\leadsto q$ 与 $q\leadsto p$ 都成立；
-   3. 对任意不同顶点 $p,q$，$p\leadsto q$ 与 $q\leadsto p$ 至少一个成立。
+(i) 给出在 $O(n+m)$ 时间内判定 $G$ 是否含有向环的算法。
+
+(ii) 对下列每个条件，分别给出一个 $O(n+m)$ 时间的算法，判定 $G$ 是否满足该条件。
+
+- (a) 对任意不同顶点 $p,q\in V$，$p\leadsto q$ 与 $q\leadsto p$ 至多一个成立。
+- (b) 对任意不同顶点 $p,q\in V$，$p\leadsto q$ 与 $q\leadsto p$ 均成立。
+- (c) 对任意不同顶点 $p,q\in V$，$p\leadsto q$ 与 $q\leadsto p$ 至少一个成立。
 
 ## **Kai**
 ### (i)
@@ -148,3 +161,7 @@ $$
 Thus the algorithm will output true.
 
 The running time is $O(n+m)$, because SCC computation, condensation graph construction, topological sorting, and the final scan are all linear.
+
+## **Reference**
+
+- [京都大学大学院情報学研究科・数理工学コース 2025年8月実施 専門科目 問題2（PDF pp. 7–8）](https://www.i.kyoto-u.ac.jp/assets/pdf/admission/examarchive/km_2025_amp.pdf#page=7)
