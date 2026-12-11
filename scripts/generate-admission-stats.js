@@ -376,6 +376,13 @@ function normalizeSeries(rawSeries, options) {
     }
 
     const point = {admissionYear};
+    if (rawPoint.confidence !== undefined) {
+      if (['high', 'medium', 'low'].includes(rawPoint.confidence)) {
+        point.confidence = rawPoint.confidence;
+      } else {
+        addIssue(issues, file, `${pointLocation}.confidence`, 'must be "high", "medium", or "low"');
+      }
+    }
     for (const field of COUNT_FIELDS) {
       point[field] = normalizeNullableNumber(rawPoint[field], {
         issues,
@@ -433,7 +440,7 @@ function normalizeSeries(rawSeries, options) {
 
 function namespaceAndValidateSourceIds(series, options) {
   const {entityId, sourceRegistry, issues, file} = options;
-  function namespace(ids, location) {
+  function namespace(ids, location, confidence) {
     return ids.map((localId, index) => {
       const source = sourceRegistry.get(localId);
       if (!source) {
@@ -449,24 +456,24 @@ function namespaceAndValidateSourceIds(series, options) {
         } else if (!source.sourceType) {
           source.sourceType = series.sourceType;
         }
-        if (source.confidence && source.confidence !== series.confidence) {
+        if (source.confidence && source.confidence !== confidence) {
           addIssue(
             issues,
             file,
             `${location}[${index}]`,
-            `source "${localId}" has confidence "${source.confidence}" but the series uses "${series.confidence}"`,
+            `source "${localId}" has confidence "${source.confidence}" but this reference uses "${confidence}"`,
           );
         } else if (!source.confidence) {
-          source.confidence = series.confidence;
+          source.confidence = confidence;
         }
       }
       return `${entityId}::${localId}`;
     });
   }
 
-  series.sourceIds = namespace(series.sourceIds, `${series._location}.sourceIds`);
+  series.sourceIds = namespace(series.sourceIds, `${series._location}.sourceIds`, series.confidence);
   series.points.forEach((point) => {
-    point.sourceIds = namespace(point.sourceIds, `${point._location}.sourceIds`);
+    point.sourceIds = namespace(point.sourceIds, `${point._location}.sourceIds`, point.confidence ?? series.confidence);
     delete point._location;
   });
   delete series._location;

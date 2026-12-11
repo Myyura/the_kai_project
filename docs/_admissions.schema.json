@@ -124,6 +124,10 @@
         "sourceIds"
       ],
       "properties": {
+        "confidence": {
+          "$ref": "#/$defs/confidence",
+          "description": "Overrides the series confidence for this admission year and its point-specific sources."
+        },
         "admissionYear": {
           "type": "integer",
           "minimum": 1900,

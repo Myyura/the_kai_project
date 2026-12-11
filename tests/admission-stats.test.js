@@ -186,6 +186,32 @@ test('generates stable, namespaced page data and applies the ratio priority', (t
   );
 });
 
+test('checks each year against its confidence override or the series default', (t) => {
+  const {docsDir} = makeWorkspace(t);
+  const series = baseSeries();
+  const archived = {admissionYear: 2024, applicants: 31, admitted: 10,
+    confidence: 'medium', sourceIds: ['archive']};
+  series.points.unshift(archived);
+  const data = {
+    schemaVersion: 1, scope: 'course', series: [series],
+    sources: {archive: source('archive', {confidence: 'medium'}), 'official-2026': source('official-2026')},
+  };
+  function generate() {
+    writeEntity(docsDir, 'sample', data);
+    return generateAdmissionStats({docsDir});
+  }
+  const {statsByEntity, sourcesById} = generate();
+  const result = statsByEntity.sample.series[0];
+  assert.equal(result.confidence, 'high');
+  assert.equal(result.points[0].confidence, 'medium');
+  assert.equal(sourcesById['sample::official-2026'].confidence, 'high');
+
+  archived.confidence = 'low';
+  assert.throws(generate, /source "archive" has confidence "medium" but this reference uses "low"/);
+  archived.confidence = 'unknown';
+  assert.throws(generate, /points\[0\]\.confidence.*must be "high", "medium", or "low"/);
+});
+
 test('reports duplicate series/year, invalid counts, missing sources, invalid scopes, and slug conflicts', (t) => {
   const {docsDir} = makeWorkspace(t);
   const validSource = {'official-2026': source('unused-id', {id: undefined})};

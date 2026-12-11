@@ -9,7 +9,7 @@ const {parseFragment} = require('parse5');
 
 const componentDir = path.resolve(__dirname, '../src/components/AdmissionTrendCard');
 
-function renderCard(data) {
+function renderCard(data, slug = '/category/example') {
   const cache = new Map();
   const mocks = {
     '@docusaurus/Link': ({to, children, ...props}) => React.createElement('a', {...props, href: to}, children),
@@ -40,7 +40,7 @@ function renderCard(data) {
     return loaded.exports;
   }
   const Card = load(path.join(componentDir, 'index.jsx')).default;
-  return parseFragment(renderToStaticMarkup(React.createElement(Card, {slug: '/category/example'})));
+  return parseFragment(renderToStaticMarkup(React.createElement(Card, {slug})));
 }
 
 function textContent(node) {
@@ -161,6 +161,42 @@ test('direct pages retain zero admissions and suppress a same-basis community ra
   const document = renderCard(data);
   assert.ok(textContent(document).includes('不适用'));
   assert.ok(!textContent(document).includes('民间数据'));
+});
+
+test('Kyoto data science connects its archived April intake to later summer results and retains its sources', () => {
+  const data = require('../src/data/admissionStats.generated.json');
+  const slug = '/category/kyoto-university-informatics-ds';
+  const document = renderCard(data, slug);
+  const attribute = (node, name) => node.attrs.find((attr) => attr.name === name)?.value;
+  const label = '修士 夏季一般入试（翌年4月入学）';
+  const plotted = elements(document, (node) => hasClass(node, 'dataPoint'));
+  const coordinates = [2024, 2025, 2026, 2027].map((year) => {
+    const matches = plotted.filter((node) => {
+      const description = attribute(node, 'aria-label');
+      return description.startsWith(label) && description.includes(`、${year}年度、`);
+    });
+    assert.equal(matches.length, 1, `expected one April intake point for ${year}`);
+    return `${attribute(matches[0], 'cx')} ${attribute(matches[0], 'cy')}`;
+  });
+  const lines = elements(document, (node) => hasClass(node, 'seriesLine'));
+  assert.ok(lines.some((line) => attribute(line, 'd').includes(coordinates.join(' L '))),
+    'one path must pass through all four April intake points in order');
+
+  const rows = elements(document, (node) => node.nodeName === 'tr');
+  const archived = rows.find((row) => {
+    const cells = elements(row, (node) => node.nodeName === 'td').map(textContent);
+    return cells[0] === label && cells[2] === '2024';
+  });
+  assert.ok(archived);
+  const cells = elements(archived, (node) => node.nodeName === 'td').map(textContent);
+  assert.match(cells[1], /中可信度/);
+  assert.deepEqual([cells[4], cells[6], cells[8]], ['3.1', '31', '10']);
+  const links = elements(archived, (node) => node.nodeName === 'a').map((link) => attribute(link, 'href'));
+  const entityId = data.pagesBySlug[slug];
+  for (const id of ['applicants-2024-archive', 'summer-2023-april-2024-results-wayback']) {
+    assert.ok(links.includes(data.sourcesById[`${entityId}::${id}`].url), id);
+  }
+  assert.ok(rows.some((row) => textContent(row).includes('当年10月入学')));
 });
 
 test('trend lines bridge missing years without adding data points', () => {

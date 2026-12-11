@@ -395,7 +395,9 @@ function pointDescription(series, point) {
     ? (zeroAdmissionDenominator ? '合格者为 0，倍率不适用' : '倍率未公开')
     : `${ratioKindLabel(point.ratioKind)} ${formatRatio(point.primaryRatio)}倍`;
   const notes = pointNotesText(series, point);
-  return `${seriesDisplayLabel(series)}、${seriesBasisLabel(series, point)}、${sourceTypeLabel(trendPointSourceType(series, point))}、${point.admissionYear}年度、${ratioText}${countText ? `、${countText}` : ''}${notes ? `、注记：${notes}` : ''}`;
+  const source = [sourceTypeLabel(trendPointSourceType(series, point)), confidenceLabel(point.confidence)]
+    .filter(Boolean).join('、');
+  return `${seriesDisplayLabel(series)}、${seriesBasisLabel(series, point)}、${source}、${point.admissionYear}年度、${ratioText}${countText ? `、${countText}` : ''}${notes ? `、注记：${notes}` : ''}`;
 }
 
 function buildSegments(series, plotYears, xForYear, yForRatio) {
@@ -956,6 +958,7 @@ function AdmissionTrendCardContent({slug}) {
                   </text>
                   <text x={tooltipX + 12} y={tooltipY + 34}>
                     {hoveredPoint.point.admissionYear}年度 · {formatRatio(hoveredPoint.point.primaryRatio)}× · {trendPointSourceType(hoveredPoint.series, hoveredPoint.point) === 'community' ? '民间' : '官方'}
+                    {hoveredPoint.point.confidence && ` · ${confidenceLabel(hoveredPoint.point.confidence)}`}
                   </text>
                   <text className={styles.tooltipMuted} x={tooltipX + 12} y={tooltipY + 49}>
                     {tooltipDetail}
@@ -1063,6 +1066,7 @@ function AdmissionTrendCardContent({slug}) {
                 <tr key={`${series.key}-table-${point.admissionYear}`}>
                   <td>{seriesDisplayLabel(series)}</td>
                   <td>{sourceTypeLabel(trendPointSourceType(series, point))}
+                    {point.confidence && ` · ${confidenceLabel(point.confidence)}`}
                     {point.sourceIds.map((id) => {
                       const source = admissionStats?.sourcesById?.[id];
                       return source?.url ? <a key={id} href={source.url} target="_blank" rel="noreferrer" title={source.title}> · 原始来源</a> : null;

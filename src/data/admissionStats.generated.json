@@ -8453,6 +8453,25 @@
           ],
           "points": [
             {
+              "admissionYear": 2024,
+              "confidence": "medium",
+              "capacity": null,
+              "applicants": 31,
+              "examinees": null,
+              "admitted": 10,
+              "enrolled": null,
+              "reportedRatio": null,
+              "sourceIds": [
+                "kyoto-university/informatics/ds::applicants-2024-archive",
+                "kyoto-university/informatics/ds::summer-2023-april-2024-results-wayback"
+              ],
+              "notes": [
+                "2023年夏季考试，2024年4月入学；官网存档HTML注释中的报名人数31与同轮官方合格名单10配对，倍率为31/10。报名来源按中等置信度收录；受验人数和最终入学人数未确认。"
+              ],
+              "primaryRatio": 3.1,
+              "primaryRatioBasis": "applicants/admitted"
+            },
+            {
               "admissionYear": 2025,
               "capacity": null,
               "applicants": 57,
@@ -8505,39 +8524,6 @@
                 "2026年夏季考试，2027年4月入学；募集16名，实际合格14名，志愿/合格=68/14。"
               ],
               "primaryRatio": 4.857142857142857,
-              "primaryRatioBasis": "applicants/admitted"
-            }
-          ]
-        },
-        {
-          "id": "master-summer-april-archived-applicants",
-          "label": "修士 夏季一般入试（2024年4月入学・历史存档）",
-          "sourceType": "official",
-          "confidence": "medium",
-          "degree": "master",
-          "period": "summer",
-          "selection": "一般入试（4月入学）",
-          "sourceIds": [],
-          "notes": [
-            "报名数来自历史官网注释，合格数来自同轮官方名单的Wayback存档；按中等置信度单列，与夏季4月入学主线口径相同。"
-          ],
-          "points": [
-            {
-              "admissionYear": 2024,
-              "capacity": null,
-              "applicants": 31,
-              "examinees": null,
-              "admitted": 10,
-              "enrolled": null,
-              "reportedRatio": null,
-              "sourceIds": [
-                "kyoto-university/informatics/ds::applicants-2024-archive",
-                "kyoto-university/informatics/ds::summer-2023-april-2024-results-wayback"
-              ],
-              "notes": [
-                "2023年夏季考试，2024年4月入学；官网存档HTML注释中的报名人数31与同轮官方合格名单10配对，倍率为31/10。报名来源按中等置信度收录；受验人数和最终入学人数未确认。"
-              ],
-              "primaryRatio": 3.1,
               "primaryRatioBasis": "applicants/admitted"
             }
           ]
