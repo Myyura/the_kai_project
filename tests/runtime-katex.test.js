@@ -140,7 +140,7 @@ test('runtime plugin creates compact inline KaiMath nodes without stale code pro
     'code',
     {
       className: ['language-math', 'math-inline', 'custom-math'],
-      'data-kai-source-line': '8',
+      'data-kl': '8',
     },
     [text(String.raw`a_1 + \ce{H2O}`)],
     {start: {line: 8, column: 7}, end: {line: 8, column: 24}},
@@ -156,7 +156,7 @@ test('runtime plugin creates compact inline KaiMath nodes without stale code pro
   assert.equal(getAttribute(transformed, 'source').value, String.raw`a_1 + \ce{H2O}`);
   assert.equal(getAttribute(transformed, 'displayMode'), undefined);
   assert.equal(getAttribute(transformed, 'className'), undefined);
-  assert.equal(getAttribute(transformed, 'data-kai-source-line'), undefined);
+  assert.equal(getAttribute(transformed, 'data-kl'), undefined);
   assert.deepEqual(transformed.position, math.position);
   assert.deepEqual(paragraph.children.map((node) => node.type), [
     'text',
@@ -193,21 +193,13 @@ test('runtime plugin replaces display pre while retaining its annotation wrapper
     [text('y^2')],
   );
   const pre = element('pre', {'data-kai-math-source': 'true'}, [code], position);
-  const wrapper = element('div', {
-    'data-kai-annotatable': 'true',
-    'data-kai-source-line': '3',
-    'data-kai-math-block': 'true',
-  }, [pre], position);
+  const wrapper = element('div', {'data-kl': '3'}, [pre], position);
   const tree = {type: 'root', children: [wrapper]};
 
   runtimeKatex()(tree);
 
   assert.equal(tree.children[0], wrapper);
-  assert.deepEqual(wrapper.properties, {
-    'data-kai-annotatable': 'true',
-    'data-kai-source-line': '3',
-    'data-kai-math-block': 'true',
-  });
+  assert.deepEqual(wrapper.properties, {'data-kl': '3'});
   assert.equal(wrapper.children.length, 1);
   assert.equal(wrapper.children[0].type, 'mdxJsxFlowElement');
   assert.equal(wrapper.children[0].name, 'KaiMath');
@@ -232,9 +224,9 @@ test('annotation and runtime plugins leave one annotatable display-math block', 
 
   const annotatableNodes = [];
   const visit = (node) => {
-    if (node?.properties?.['data-kai-annotatable']) annotatableNodes.push(node);
+    if (node?.properties?.['data-kl']) annotatableNodes.push(node);
     if (Array.isArray(node?.attributes) && node.attributes.some((attribute) => (
-      attribute.name === 'data-kai-annotatable'
+      attribute.name === 'data-kl'
     ))) annotatableNodes.push(node);
     node?.children?.forEach(visit);
   };
@@ -243,10 +235,10 @@ test('annotation and runtime plugins leave one annotatable display-math block', 
   assert.equal(annotatableNodes.length, 1);
   assert.equal(tree.children[0].type, 'element');
   assert.equal(tree.children[0].tagName, 'div');
-  assert.equal(tree.children[0].properties['data-kai-source-line'], '12');
+  assert.equal(tree.children[0].properties['data-kl'], '12');
   assert.equal(tree.children[0].children[0].type, 'mdxJsxFlowElement');
   assert.equal(
-    getAttribute(tree.children[0].children[0], 'data-kai-source-line'),
+    getAttribute(tree.children[0].children[0], 'data-kl'),
     undefined,
   );
 });

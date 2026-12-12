@@ -22,11 +22,10 @@ Function('module', 'exports', 'require', code)(loaded, loaded.exports, require);
 const MDXPre = loaded.exports.default;
 
 test('fenced code retains its study section outside its remounting content', () => {
-  for (const section of ['problem', 'solution']) {
+  for (const section of ['p', 's']) {
     const properties = {
-      'data-kai-study-section': section,
-      'data-kai-annotatable': 'true',
-      'data-kai-source-line': '42',
+      'data-ks': section,
+      'data-kl': '42',
     };
     const frames = [false, true].map(isBrowser => {
       const children = React.createElement('div', {key: String(isBrowser)},
@@ -35,11 +34,10 @@ test('fenced code retains its study section outside its remounting content', () 
       assert.equal(host.type, 'div');
       assert.equal(host.key, null, 'only the highlighted child may remount');
       assert.equal(host.props.children, children);
-      assert.equal(host.props['data-kai-study-section'], section);
+      assert.equal(host.props['data-ks'], section);
       // The stock Pre discarded annotation markers. Adding them here would
       // change existing document hashes and mark saved annotations as stale.
-      assert.equal(host.props['data-kai-annotatable'], undefined);
-      assert.equal(host.props['data-kai-source-line'], undefined);
+      assert.equal(host.props['data-kl'], undefined);
       return renderToStaticMarkup(host);
     });
     assert.equal(frames[0], frames[1]);

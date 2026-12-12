@@ -46,14 +46,16 @@ function fixture() {
     },
   };
   const block = (line, texts) => ({
-    getAttribute: () => String(line),
+    getAttribute: (name) => name === 'data-kl' ? String(line) : null,
     nodes: texts.map((text) => ({
       nodeValue: typeof text === 'string' ? text : text.value,
       visible: text.visible !== false,
       parentElement: {closest: () => Boolean(text.ignored)},
     })),
   });
-  const container = (blocks) => ({querySelectorAll: () => blocks});
+  const container = (blocks) => ({
+    querySelectorAll: (selector) => selector === '[data-kl]' ? blocks : [],
+  });
   return {document, block, container, walks: () => walks, ...loadResolver(document)};
 }
 

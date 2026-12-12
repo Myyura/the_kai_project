@@ -4,7 +4,7 @@ import type {Props} from '@theme/Mermaid';
 import styles from './styles.module.css';
 
 type StableMermaidProps = Props & {
-  'data-kai-study-section'?: string;
+  'data-ks'?: 'p' | 's';
 };
 
 /**
@@ -14,14 +14,14 @@ type StableMermaidProps = Props & {
  * after the asynchronous render.
  */
 export default function Mermaid({
-  'data-kai-study-section': studySection,
+  'data-ks': studySection,
   ...props
 }: StableMermaidProps): ReactNode {
   return (
     <div
       className={styles.stableSlot}
       data-kai-mermaid-slot=""
-      data-kai-study-section={studySection}>
+      data-ks={studySection}>
       <MermaidOriginal {...props} />
     </div>
   );

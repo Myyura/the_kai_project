@@ -36,9 +36,8 @@ const isDisplayMathSource = (node) => (
 );
 
 /**
- * Adds the original Markdown source line to blocks that can receive a note.
- * The client only uses this line together with the exact selected text; it is
- * deliberately not a permanent paragraph identifier.
+ * data-kl marks blocks that accept notes. To restore a highlight, the client
+ * matches the selected text and uses this source line to resolve duplicates.
  */
 export default function rehypeAnnotationSourceLines() {
   return (tree) => {
@@ -55,9 +54,7 @@ export default function rehypeAnnotationSourceLines() {
           type: 'element',
           tagName: 'div',
           properties: Number.isFinite(line) && line > 0 ? {
-            'data-kai-annotatable': 'true',
-            'data-kai-source-line': String(line),
-            'data-kai-math-block': 'true',
+            'data-kl': String(line),
           } : {},
           children: [node],
           position: node.position,
@@ -71,8 +68,7 @@ export default function rehypeAnnotationSourceLines() {
         if (Number.isFinite(line) && line > 0) {
           node.properties = {
             ...(node.properties || {}),
-            'data-kai-annotatable': 'true',
-            'data-kai-source-line': String(line),
+            'data-kl': String(line),
           };
         }
       }

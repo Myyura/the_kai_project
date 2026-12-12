@@ -57,12 +57,12 @@ test('study sections preserve author content and group qualified Description wit
     tree.children,
     [title, authorHeading, author, description, question, kai, answer],
   );
-  assert.equal(title.properties['data-kai-study-section'], undefined);
-  assert.equal(author.properties['data-kai-study-section'], undefined);
-  assert.equal(description.properties['data-kai-study-section'], 'problem');
-  assert.equal(question.properties['data-kai-study-section'], 'problem');
-  assert.equal(kai.properties['data-kai-study-section'], 'solution');
-  assert.equal(answer.properties['data-kai-study-section'], 'solution');
+  assert.equal(title.properties['data-ks'], undefined);
+  assert.equal(author.properties['data-ks'], undefined);
+  assert.equal(description.properties['data-ks'], 'p');
+  assert.equal(question.properties['data-ks'], 'p');
+  assert.equal(kai.properties['data-ks'], 's');
+  assert.equal(answer.properties['data-ks'], 's');
 });
 
 test('study sections keep asynchronous diagram nodes at their source position', () => {
@@ -84,13 +84,13 @@ test('study sections keep asynchronous diagram nodes at their source position', 
     tree.children,
     [description, question, kai, step, before, mermaid, after],
   );
-  assert.equal(before.properties['data-kai-study-section'], 'solution');
+  assert.equal(before.properties['data-ks'], 's');
   assert.deepEqual(mermaid.attributes, [{
     type: 'mdxJsxAttribute',
-    name: 'data-kai-study-section',
-    value: 'solution',
+    name: 'data-ks',
+    value: 's',
   }]);
-  assert.equal(after.properties['data-kai-study-section'], 'solution');
+  assert.equal(after.properties['data-ks'], 's');
 });
 
 test('unstructured exam content stays flat so the client can add empty panels', () => {
@@ -101,8 +101,8 @@ test('unstructured exam content stays flat so the client can add empty panels', 
   plugin()(tree, {path: '/docs/example/2024/problem.md'});
 
   assert.deepEqual(tree.children, [title, paragraph]);
-  assert.equal(title.properties['data-kai-study-section'], undefined);
-  assert.equal(paragraph.properties['data-kai-study-section'], undefined);
+  assert.equal(title.properties['data-ks'], undefined);
+  assert.equal(paragraph.properties['data-ks'], undefined);
 });
 
 test('Knowledge starts the solution panel when Kai is absent and transform is idempotent', () => {
@@ -119,17 +119,17 @@ test('Knowledge starts the solution panel when Kai is absent and transform is id
   transform(tree, {path: '/docs/example/2024/problem.md'});
   const firstAttributeCount = tree.children.reduce(
     (count, node) => count + (
-      node.properties?.['data-kai-study-section'] ? 1 : 0
+      node.properties?.['data-ks'] ? 1 : 0
     ),
     0,
   );
   transform(tree, {path: '/docs/example/2024/problem.md'});
 
   assert.equal(firstAttributeCount, 4);
-  assert.equal(description.properties['data-kai-study-section'], 'problem');
-  assert.equal(question.properties['data-kai-study-section'], 'problem');
-  assert.equal(knowledge.properties['data-kai-study-section'], 'solution');
-  assert.equal(reference.properties['data-kai-study-section'], 'solution');
+  assert.equal(description.properties['data-ks'], 'p');
+  assert.equal(question.properties['data-ks'], 'p');
+  assert.equal(knowledge.properties['data-ks'], 's');
+  assert.equal(reference.properties['data-ks'], 's');
 });
 
 test('ordinary documents without study headings are left unchanged', () => {

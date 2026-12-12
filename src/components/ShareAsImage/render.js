@@ -1,3 +1,4 @@
+import {decodeStudySection} from '../../markdown/rehypeStudySections';
 import {checkAborted, MAX_SHARE_NODES, ShareImageLimitError} from './pagination';
 
 // Keep each raster within a predictable memory budget, including tall figures.
@@ -73,10 +74,10 @@ export async function cloneArticleContent(article, scope, signal) {
     let isStudyContent = false;
     if (source.nodeType === 1) {
       const panel = source.getAttribute('data-kai-study-panel');
-      const section = source.getAttribute('data-kai-study-section');
+      const section = decodeStudySection(source.getAttribute('data-ks'));
       // Match the tab controller's flat sections. Code/diagram components can
       // consume their marker, so unmarked siblings inherit the last section.
-      if (frame.source === article && (section === 'problem' || section === 'solution')) {
+      if (frame.source === article && section) {
         currentSection = section;
       }
       const contentSection = panel || section || (frame.source === article ? currentSection : null);

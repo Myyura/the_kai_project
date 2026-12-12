@@ -63,24 +63,31 @@ const getMdxAttribute = (node, name) => (
     : null
 );
 
-const markStudyNode = (node, name) => {
+// Keep the compact markup values at the boundary between MDX and the study UI.
+export function decodeStudySection(marker) {
+  if (marker === 'p') return 'problem';
+  if (marker === 's') return 'solution';
+  return null;
+}
+
+const markStudyNode = (node, marker) => {
   if (node?.type === 'element') {
     node.properties = {
       ...(node.properties || {}),
-      'data-kai-study-section': name,
+      'data-ks': marker,
     };
     return;
   }
 
   if (node?.type === 'mdxJsxFlowElement') {
     node.attributes = Array.isArray(node.attributes) ? node.attributes : [];
-    const existing = getMdxAttribute(node, 'data-kai-study-section');
-    if (existing) existing.value = name;
+    const existing = getMdxAttribute(node, 'data-ks');
+    if (existing) existing.value = marker;
     else {
       node.attributes.push({
         type: 'mdxJsxAttribute',
-        name: 'data-kai-study-section',
-        value: name,
+        name: 'data-ks',
+        value: marker,
       });
     }
   }
@@ -89,8 +96,8 @@ const markStudyNode = (node, name) => {
 const hasStudyMarkers = (tree) => (
   Array.isArray(tree?.children)
   && tree.children.some((node) => (
-    node?.properties?.['data-kai-study-section']
-    || getMdxAttribute(node, 'data-kai-study-section')
+    node?.properties?.['data-ks']
+    || getMdxAttribute(node, 'data-ks')
   ))
 );
 
@@ -155,7 +162,7 @@ export default function rehypeStudySections() {
       ? children.slice(resolvedSolutionIndex)
       : [];
 
-    problemChildren.forEach((node) => markStudyNode(node, 'problem'));
-    solutionChildren.forEach((node) => markStudyNode(node, 'solution'));
+    problemChildren.forEach((node) => markStudyNode(node, 'p'));
+    solutionChildren.forEach((node) => markStudyNode(node, 's'));
   };
 }

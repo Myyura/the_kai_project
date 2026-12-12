@@ -30,6 +30,7 @@ import {
   FaStickyNote,
 } from 'react-icons/fa';
 import {useUiText} from '@site/src/i18n/useUiText';
+import {decodeStudySection} from '@site/src/markdown/rehypeStudySections';
 import {getCanonicalDocumentId} from '@site/src/services/documentIdentity';
 import shareStyles from '@site/src/components/ShareAsImage/styles.module.css';
 import styles from './styles.module.css';
@@ -101,6 +102,12 @@ function makeStudyPanel(
   return panel;
 }
 
+function getTargetTab(target: HTMLElement | null): StudyTab | null {
+  const panel = target?.closest<HTMLElement>('[data-ks], [data-kai-study-panel]');
+  const section = decodeStudySection(panel?.dataset.ks) || panel?.dataset.kaiStudyPanel;
+  return section === 'problem' || section === 'solution' ? section : null;
+}
+
 function makeStudyDom(
   root: HTMLElement,
   ids: {
@@ -126,8 +133,8 @@ function makeStudyDom(
   const solutionNodes: HTMLElement[] = [];
   let currentSection: 'problem' | 'solution' | null = null;
   children.forEach((child) => {
-    const markedSection = child.dataset.kaiStudySection;
-    if (markedSection === 'problem' || markedSection === 'solution') {
+    const markedSection = decodeStudySection(child.dataset.ks);
+    if (markedSection) {
       currentSection = markedSection;
     }
     if (currentSection === 'problem') problemNodes.push(child);
@@ -403,15 +410,7 @@ export default function DocItemFooter(): ReactNode {
       hashId = '';
     }
     const hashTarget = hashId ? document.getElementById(hashId) : null;
-    const targetPanel = hashTarget?.closest<HTMLElement>(
-      '[data-kai-study-section], [data-kai-study-panel]',
-    );
-    const targetSection = (
-      targetPanel?.dataset.kaiStudySection
-      || targetPanel?.dataset.kaiStudyPanel
-    );
-    const initialTab =
-      targetSection === 'solution' ? 'solution' : 'problem';
+    const initialTab = getTargetTab(hashTarget) || 'problem';
 
     activeTabRef.current = initialTab;
     setStudyVisibility(studyDom, initialTab);
@@ -476,19 +475,6 @@ export default function DocItemFooter(): ReactNode {
       } catch {
         return null;
       }
-    };
-
-    const getTargetTab = (target: HTMLElement): StudyTab | null => {
-      const panel = target.closest<HTMLElement>(
-        '[data-kai-study-section], [data-kai-study-panel]',
-      );
-      const panelName = (
-        panel?.dataset.kaiStudySection
-        || panel?.dataset.kaiStudyPanel
-      );
-      return panelName === 'problem' || panelName === 'solution'
-        ? panelName
-        : null;
     };
 
     const handleDocumentClick = (event: MouseEvent) => {

@@ -136,9 +136,8 @@ test('rehype plugin exposes Markdown source lines on annotatable blocks', () => 
 
   plugin()(tree);
 
-  assert.equal(tree.children[0].properties['data-kai-annotatable'], 'true');
-  assert.equal(tree.children[0].properties['data-kai-source-line'], '17');
-  assert.equal(tree.children[1].properties['data-kai-source-line'], undefined);
+  assert.deepEqual(tree.children[0].properties, {'data-kl': '17'});
+  assert.deepEqual(tree.children[1].properties, {});
 });
 
 test('rehype plugin keeps a line-bearing wrapper around display math', () => {
@@ -162,8 +161,7 @@ test('rehype plugin keeps a line-bearing wrapper around display math', () => {
   plugin()(tree);
 
   assert.equal(tree.children[0].tagName, 'div');
-  assert.equal(tree.children[0].properties['data-kai-math-block'], 'true');
-  assert.equal(tree.children[0].properties['data-kai-source-line'], '24');
+  assert.deepEqual(tree.children[0].properties, {'data-kl': '24'});
   assert.equal(tree.children[0].children[0].tagName, 'pre');
 });
 
