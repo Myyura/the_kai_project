@@ -180,14 +180,14 @@ test('flat study content exports the chosen scope regardless of the active tab',
     const article = articleFixture('<article>'
       + '<h1>Title</h1>'
       + '<section data-kai-study-panel="problem"></section>'
-      + `<h2 data-kai-study-section="problem"${hidden('problem')}>Description</h2>`
-      + `<p data-kai-study-section="problem"${hidden('problem')}>Question</p>`
+      + `<h2 data-ks="p"${hidden('problem')}>Description</h2>`
+      + `<p data-ks="p"${hidden('problem')}>Question</p>`
       + '<section data-kai-study-panel="solution" hidden></section>'
-      + `<h2 data-kai-study-section="solution"${hidden('solution')}>Kai</h2>`
-      + `<p data-kai-study-section="solution"${hidden('solution')}>Answer</p>`
+      + `<h2 data-ks="s"${hidden('solution')}>Kai</h2>`
+      + `<p data-ks="s"${hidden('solution')}>Answer</p>`
       // Code/diagram components may consume the compiler's section attribute.
       + `<div${hidden('solution')}><pre>Solution code</pre><span hidden></span></div>`
-      + `<table data-kai-study-section="solution"${hidden('solution')}><tr><td>Answer table</td></tr></table>`
+      + `<table data-ks="s"${hidden('solution')}><tr><td>Answer table</td></tr></table>`
       + '<section data-kai-study-panel="notes"><p>Private note</p></section>'
       + '</article>');
     const originalHidden = article.childNodes.map(node => node.hasAttribute('hidden'));

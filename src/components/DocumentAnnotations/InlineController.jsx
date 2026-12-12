@@ -9,9 +9,10 @@ import {getContainedSelectionRange} from '@site/src/services/annotationSelection
 import {useDocumentAnnotations} from './context';
 import styles from './styles.module.css';
 
-const BLOCK_SELECTOR = '[data-kai-annotatable="true"][data-kai-source-line]';
+const SOURCE_LINE_ATTRIBUTE = 'data-kl';
+const BLOCK_SELECTOR = `[${SOURCE_LINE_ATTRIBUTE}]`;
 
-const getLine = (element) => Number(element?.getAttribute('data-kai-source-line')) || 1;
+const getLine = (element) => Number(element?.getAttribute(SOURCE_LINE_ATTRIBUTE)) || 1;
 
 const shouldIgnoreTextNode = (node) => Boolean(
   node.parentElement?.closest?.('.katex-mathml, script, style, [hidden]')
