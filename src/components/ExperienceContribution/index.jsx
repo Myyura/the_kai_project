@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {FiUser} from 'react-icons/fi';
 import Link from '@docusaurus/Link';
 import {useLocation} from '@docusaurus/router';
 import {useAuth} from '@site/src/hooks/useAuth';
@@ -12,6 +13,7 @@ import {saveAuthReturnIntent, consumeAuthReturnIntent} from '@site/src/services/
 import {getEdgeFunctionErrorMessage} from '@site/src/services/edgeFunctionErrors';
 import {markdownToHtml, renderMathInContainer} from '@site/src/components/NoteEditor/markdownRenderer';
 import {normalizeExperienceRequest} from '@site/supabase/functions/content-submissions/experience.ts';
+import {BACKGROUND_MAX_LENGTH, formatBackground, normalizeBackground} from '@site/supabase/functions/content-submissions/background.mjs';
 import SubmissionSuccess from './SubmissionSuccess';
 import styles from './styles.module.css';
 
@@ -31,6 +33,10 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
   const [markdown, setMarkdown] = useState('');
   const [notes, setNotes] = useState('');
   const [attempts, setAttempts] = useState([emptyAttempt()]);
+  // A link may describe someone other than the contributor.
+  const [backgrounds, setBackgrounds] = useState({});
+  const background = backgrounds[kind] || {};
+  const backgroundPreview = formatBackground(background);
   const [consent, setConsent] = useState(false);
   const [preview, setPreview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -64,6 +70,7 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
           || !saved.attempts.every(a => a && Object.keys(emptyAttempt()).every(key => typeof a[key] === 'string'))) return;
       setKind(saved.kind); setTitle(saved.title); setUrl(saved.url); setPublishedYear(saved.publishedYear);
       setMarkdown(saved.markdown); setNotes(saved.notes); setAttempts(saved.attempts);
+      setBackgrounds({[saved.kind]: normalizeBackground(saved.background)});
     } catch { /* Login return still works when browser storage is unavailable. */ }
   }, []);
 
@@ -75,7 +82,7 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
     saveAuthReturnIntent({returnTo: location.pathname + location.search, intent: 'submit-experience'});
     try {
       sessionStorage.setItem('kai_experience_login_draft', JSON.stringify({
-        savedAt: Date.now(), kind, title, url, publishedYear, markdown, notes, attempts,
+        savedAt: Date.now(), kind, title, url, publishedYear, markdown, notes, attempts, background,
       }));
     } catch { /* Do not prevent sign-in when storage is unavailable. */ }
   };
@@ -97,10 +104,14 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
       ...(a.examYear ? {examYear: Number(a.examYear)} : {}),
       ...(a.season ? {season: a.season} : {}),
     }));
-    const result = normalizeExperienceRequest({kind, title, placements, notes,
+    const result = normalizeExperienceRequest({kind, title, placements, notes, background,
       ...(kind === 'external' ? {url, publishedYear: Number(publishedYear)} : {markdown}),
     });
-    if ('error' in result) return setError(result.error.code === 'experience_season_required' ? t.seasonRequiredMessage : result.error.message);
+    if ('error' in result) {
+      if (result.error.code === 'experience_season_required') return setError(t.seasonRequiredMessage);
+      if (result.error.code === 'invalid_experience_background') return setError(t.invalidBackground);
+      return setError(result.error.message);
+    }
     setSubmitting(true);
     try {
       const token = await getVerifiedAccessToken();
@@ -147,6 +158,30 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
           {preview ? <div ref={previewRef} className={`${styles.preview} markdown`} role="region" aria-label={t.preview} />
             : <label>{t.markdown}<textarea required rows={15} maxLength={50000} value={markdown} onChange={e => setMarkdown(e.target.value)} /></label>}
         </section>}
+        <section className={styles.classifications} id="experience-background" aria-labelledby="experience-background-heading">
+          <h2 id="experience-background-heading">{t.backgroundTitle}</h2>
+          <p className={styles.hint}>{kind === 'external' ? t.externalBackgroundHint : t.internalBackgroundHint}</p>
+          <div className={styles.backgroundGrid}>
+            {['school', 'major', 'japanese', 'english'].map(field => (
+              <label key={field}>
+                {t.backgroundFields[field].label}
+                <input type="text" name={`background.${field}`} maxLength={BACKGROUND_MAX_LENGTH}
+                  placeholder={t.backgroundFields[field].example} value={background[field] || ''}
+                  onChange={event => {
+                    const value = event.target.value;
+                    setBackgrounds(current => ({...current, [kind]: {...current[kind], [field]: value}}));
+                  }} />
+              </label>
+            ))}
+          </div>
+          {backgroundPreview && (
+            <div className={styles.backgroundPreview}>
+              <span>{t.backgroundPreview}</span>
+              <FiUser aria-hidden="true" />
+              <span>{backgroundPreview}</span>
+            </div>
+          )}
+        </section>
         <section className={styles.classifications} aria-labelledby="experience-placement-heading">
           <div className={styles.sectionHeading}>
             <h2 id="experience-placement-heading">{t.placements}</h2>

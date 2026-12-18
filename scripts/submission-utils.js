@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { getSchoolTagForUniversity } = require('./tag-taxonomy');
 const {buildCatalog} = require('../plugins/experience-blog/catalog.cjs');
+const {normalizeBackground} = require('../supabase/functions/content-submissions/background.mjs');
 const {canonicalExperienceUrl, externalExperiencePath, readExternalExperiences} = require('../src/data/experiences/external.cjs');
 const {universities} = require('../src/data/universities');
 const {writeFileAtomicSync} = require('./file-utils');
@@ -191,7 +192,11 @@ function validateSubmissionPayload(payload) {
 }
 
 function externalExperienceEntry(story) {
-  return {title: story.title, url: story.url, publishedYear: story.publishedYear, placements: story.placements};
+  const background = normalizeBackground(story.background);
+  return {
+    title: story.title, url: story.url, publishedYear: story.publishedYear,
+    ...(background ? {background} : {}), placements: story.placements,
+  };
 }
 
 function validateExperiencePayload(payload) {
@@ -252,9 +257,11 @@ function writeExperienceToRepo(repoRoot, payload) {
   }
   const relativePath = `blog/${payload.createdAt.slice(0, 10)}-experience-${payload.submissionId}.md`;
   const absolutePath = ensureWithinRepo(repoRoot, relativePath);
+  const background = normalizeBackground(story.background);
   const markdown = [
     '---', `title: ${yamlString(story.title)}`, `date: ${yamlString(payload.createdAt)}`,
     `authors: [{name: ${yamlString(payload.publicAuthor)}}]`,
+    ...(background ? [`background: ${JSON.stringify(background)}`] : []),
     `experience: ${JSON.stringify(story.placements)}`, '---', '', story.markdown.trim(), '',
   ].join('\n');
   fs.mkdirSync(path.dirname(absolutePath), {recursive: true});

@@ -18,6 +18,9 @@
   {
     "title": "2025.8 东京大学CBMS、东京大学EEIS、京都大学数据科学三合格，985废物五个月上岸东大京大经验分享",
     "url": "https://zhuanlan.zhihu.com/p/1946606535502468592",
+    "background": {
+      "school": "985"
+    },
     "placements": [
       {
         "scope": "tokyo-university/frontier_sciences/cbms",
@@ -513,6 +516,84 @@
         "scope": "tokyo-university/frontier_sciences/cbms",
         "examYear": 2026,
         "season": "winter",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2026.1 东京大学新领域メディカル情報生命（cbms）冬入大四旅签合格经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/2004980050852855970",
+    "background": {
+      "school": "985",
+      "major": "数据科学",
+      "japanese": "JLPT N2 101 分",
+      "english": "TOEFL 91"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "tokyo-university/frontier_sciences/cbms",
+        "examYear": 2026,
+        "season": "winter",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "北陆先端科学技术大学院大学（JAIST）2026.4情报学海外推荐入试合格经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/1998813453687726756",
+    "background": {
+      "school": "双非",
+      "english": "TOEIC 700 多分"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "jaist/science_and_technology/advanced_science_and_technology",
+        "admissionYear": 2026,
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2025年夏入 大龄直考九州大学情報理工学専攻 合格碎碎念流水账",
+    "url": "https://zhuanlan.zhihu.com/p/1944386934861467759",
+    "background": {
+      "school": "双非",
+      "major": "软件工程",
+      "japanese": "JLPT N2 149 分",
+      "english": "TOEIC 795"
+    },
+    "publishedYear": 2025,
+    "placements": [
+      {
+        "scope": "kyushu-university/ISEE/ist",
+        "examYear": 2025,
+        "season": "summer",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2025年夏入旅游签直考九大综合理工二类及东京科学大学电气电子合格经验",
+    "url": "https://zhuanlan.zhihu.com/p/1949265672233280648",
+    "background": {
+      "school": "中国地质大学（北京）",
+      "major": "测控技术与仪器",
+      "english": "TOEIC 905"
+    },
+    "publishedYear": 2025,
+    "placements": [
+      {
+        "scope": "kyushu-university/IGSES/iges",
+        "examYear": 2025,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "institute-of-science-tokyo/engineering/ee",
+        "examYear": 2025,
+        "season": "summer",
         "outcome": "passed"
       }
     ]

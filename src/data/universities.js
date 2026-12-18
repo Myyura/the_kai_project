@@ -118,6 +118,16 @@ const universities = [
             ]
           },
           {
+            "id": "materials",
+            "name": "マテリアル工学専攻",
+            "aliases": [
+              "材料工学",
+              "材料工程",
+              "东大材料",
+              "Materials Engineering"
+            ]
+          },
+          {
             "id": "appchem",
             "name": "応用化学専攻",
             "aliases": []
@@ -819,6 +829,15 @@ const universities = [
               "バイオ情报工学",
               "Bioinformatic Engineering",
               "BI"
+            ]
+          },
+          {
+            "id": "is",
+            "name": "情報システム工学専攻",
+            "aliases": [
+              "情报系统工学",
+              "情报系统",
+              "Information Systems Engineering"
             ]
           }
         ],
@@ -1640,6 +1659,15 @@ const universities = [
           }
         ],
         "websiteUrl": "https://www.waseda.jp/fsci/gips/applicants/admission/"
+      },
+      {
+        "id": "economics",
+        "name": "経済学研究科",
+        "aliases": [
+          "经济学研究科",
+          "GSE"
+        ],
+        "websiteUrl": "https://www.waseda.jp/fpse/gse/applicants/admission-literature/"
       }
     ]
   },
@@ -1958,6 +1986,15 @@ const universities = [
             "name": "経営システム系",
             "aliases": [],
             "archiveUrl": "/docs/category/hosei-university-science_and_engineering-systems_engineering-management_systems"
+          },
+          {
+            "id": "ee",
+            "name": "電気電子工学専攻",
+            "aliases": [
+              "电气电子工学",
+              "电气电子",
+              "EE"
+            ]
           }
         ],
         "websiteUrl": "https://www.hosei.ac.jp/gs/riko/"
@@ -2376,6 +2413,16 @@ const universities = [
               "数理科学"
             ],
             "archiveUrl": "/docs/category/chiba-university-science_engineering-math"
+          },
+          {
+            "id": "electrical_electronic",
+            "name": "電気電子工学コース",
+            "aliases": [
+              "电气电子工学",
+              "电气电子",
+              "EE"
+            ],
+            "archiveUrl": "/docs/category/chiba-university-science-engineering-electrical-electronic"
           }
         ],
         "websiteUrl": "https://www.math.s.chiba-u.ac.jp/exam.html"
@@ -2587,6 +2634,36 @@ const universities = [
           }
         ],
         "websiteUrl": "https://www.chuo-u.ac.jp/admission/gschool/exam/literature/literature05/"
+      }
+    ]
+  },
+  {
+    "id": "jaist",
+    "name": "北陸先端科学技術大学院大学",
+    "aliases": [
+      "北陸先端",
+      "北陆先端",
+      "JAIST"
+    ],
+    "color": "#666666",
+    "departments": [
+      {
+        "id": "science_and_technology",
+        "name": "先端科学技術研究科",
+        "aliases": [
+          "先端科学技术研究科"
+        ],
+        "programs": [
+          {
+            "id": "advanced_science_and_technology",
+            "name": "先端科学技術専攻",
+            "aliases": [
+              "先端科学技术",
+              "Advanced Science and Technology"
+            ]
+          }
+        ],
+        "websiteUrl": "https://www.jaist.ac.jp/admissions/application-guide/"
       }
     ]
   },

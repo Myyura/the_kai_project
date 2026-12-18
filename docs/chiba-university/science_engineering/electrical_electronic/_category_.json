@@ -5,5 +5,9 @@
     "type": "generated-index",
     "slug": "/category/chiba-university-science-engineering-electrical-electronic"
   },
-  "key": "chiba-university-science-engineering-electrical-electronic"
+  "key": "chiba-university-science-engineering-electrical-electronic",
+  "customProps": {
+    "catalogType": "program",
+    "aliases": ["电气电子工学", "电气电子", "EE"]
+  }
 }

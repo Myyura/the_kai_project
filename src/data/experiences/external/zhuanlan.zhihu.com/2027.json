@@ -2,6 +2,12 @@
   {
     "title": "2026夏入试 东京大学CBMS/电子情报学，大阪大学情报科学，东科情工，九大isee备考经验",
     "url": "https://zhuanlan.zhihu.com/p/2075994505841479970",
+    "background": {
+      "school": "杭州电子科技大学",
+      "major": "计算机",
+      "japanese": "JLPT N1 156 分",
+      "english": "TOEFL 103"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -27,6 +33,11 @@
   {
     "title": "2027年度 东京大学化学系统工程修考合格经验帖",
     "url": "https://zhuanlan.zhihu.com/p/2081731821176354478",
+    "background": {
+      "major": "材料",
+      "school": "四川大学",
+      "english": "TOEFL 97"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -41,6 +52,12 @@
   {
     "title": "2027年度夏入试 东京大学知能机械情报学合格经验分享（附京大系统科学、东大人间环境学、机械工学失败谈）",
     "url": "https://zhuanlan.zhihu.com/p/2081310879212163268",
+    "background": {
+      "school": "211",
+      "major": "机械",
+      "japanese": "JLPT N2",
+      "english": "TOEFL 90"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -76,6 +93,12 @@
   {
     "title": "26.8 东京大学复杂理工/大阪大学情报数理/名古屋大学知能系统 三合格经验谈",
     "url": "https://zhuanlan.zhihu.com/p/2078447426646570767",
+    "background": {
+      "school": "双非",
+      "major": "数字媒体技术",
+      "japanese": "JLPT N1 141 分",
+      "english": "TOEFL 98"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -119,6 +142,12 @@
   {
     "title": "大雪深埋本科（挑战全网最真实最细致的修考历程） 26极限考研211（上岸后退学）/ 26夏入 名大复杂系科学（合）、东大人间环境科学（落）、九大情报理工（弃考） 合格贴",
     "url": "https://zhuanlan.zhihu.com/p/2073180238406861402",
+    "background": {
+      "school": "双非",
+      "major": "数学",
+      "japanese": "JLPT N2 108 分",
+      "english": "TOEFL 78"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -156,6 +185,12 @@
   {
     "title": "2026年修考 东京大学EEIS · 东京科学大学EE · 九州大学IGSES合格经验【双非】",
     "url": "https://zhuanlan.zhihu.com/p/2082905499448747176",
+    "background": {
+      "school": "双非",
+      "major": "自动化",
+      "japanese": "JLPT N1 135 分",
+      "english": "TOEIC 840、TOEFL 新制 4.5"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -181,6 +216,11 @@
   {
     "title": "2026 年夏入 大阪大学情報科学 マルチメディア工学 博士前期/修士课程 合格记",
     "url": "https://zhuanlan.zhihu.com/p/2074456925027177613",
+    "background": {
+      "school": "二本",
+      "japanese": "JLPT N1",
+      "english": "TOEIC 770"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -199,6 +239,11 @@
   {
     "title": "26.8东京大学工学系研究科eeis合格分享（diy版）",
     "url": "https://zhuanlan.zhihu.com/p/2081481954839507016",
+    "background": {
+      "school": "211",
+      "japanese": "JLPT N2",
+      "english": "TOEFL 104"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -213,6 +258,12 @@
   {
     "title": "2026夏入 东京大学情报理工电子情报学合格 经验分享",
     "url": "https://zhuanlan.zhihu.com/p/2085618627697554920",
+    "background": {
+      "school": "西安电子科技大学",
+      "major": "软件工程",
+      "japanese": "JLPT N2 156 分",
+      "english": "TOEFL 95"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -227,6 +278,11 @@
   {
     "title": "2026修考 东京大学電気系工学（EEIS)/京都大学電気電子ディジタル理工学(EE)/东京科学大学電気電子系修考合格经验分享",
     "url": "https://zhuanlan.zhihu.com/p/2083518460584276252",
+    "background": {
+      "school": "211",
+      "major": "通信工程",
+      "english": "TOEFL 100"
+    },
     "publishedYear": 2026,
     "placements": [
       {
@@ -243,6 +299,275 @@
         "examYear": 2026,
         "scope": "institute-of-science-tokyo/engineering/ee",
         "season": "summer"
+      }
+    ]
+  },
+  {
+    "title": "26.8大龄修考 阪大情工(合) 名大系统(弃面) 电通情报学(合) 九大情报(弃考)",
+    "url": "https://zhuanlan.zhihu.com/p/2085716346407481969",
+    "background": {
+      "school": "华东师范大学",
+      "major": "软件工程",
+      "japanese": "JLPT N2 90 分",
+      "english": "TOEFL 4.0、TOEIC 800"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "osaka-university/IST/ie",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "nagoya-university/informatics/is",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "withdrawn"
+      },
+      {
+        "scope": "UEC/informatics_and_engineering/is",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2026年8月日本大学院修士旅游签直考经验帖:东京大学电子情报学(落),大阪大学情报理工(落),九州大学情报理工(合)",
+    "url": "https://zhuanlan.zhihu.com/p/2085397276751668685",
+    "background": {
+      "school": "双一流",
+      "major": "通信工程",
+      "japanese": "JLPT N2 94 分",
+      "english": "TOEFL 81"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "tokyo-university/IST/denshi",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "screened_out"
+      },
+      {
+        "scope": "osaka-university/IST",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "failed"
+      },
+      {
+        "scope": "kyushu-university/ISEE/ist",
+        "examYear": 2026,
+        "season": "summer",
+        "admissionYear": 2027,
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "双非半年速通九州大学情报理工global经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/2084079825623454732",
+    "background": {
+      "school": "双非",
+      "major": "计算机",
+      "japanese": "JLPT N2 175 分",
+      "english": "TOEFL 5.0、TOEIC 880"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "kyushu-university/ISEE/ist",
+        "examYear": 2026,
+        "season": "summer",
+        "admissionYear": 2027,
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2026.8东京大学精密工学合格经验",
+    "url": "https://zhuanlan.zhihu.com/p/2081460969893533024",
+    "background": {
+      "school": "天津大学",
+      "major": "光电信息",
+      "english": "IELTS 7.0"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "tokyo-university/engineering/precision",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2026.8 京都大学知能情报学、东京大学EEIS合格经验贴",
+    "url": "https://zhuanlan.zhihu.com/p/2082212033420866290",
+    "background": {
+      "school": "南京大学",
+      "major": "软件工程",
+      "japanese": "JLPT N2 129 分",
+      "english": "TOEFL 4.0"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "kyoto-university/informatics/ist",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "tokyo-university/engineering/eeis",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "tokyo-university/frontier_sciences/cbms",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "failed"
+      }
+    ]
+  },
+  {
+    "title": "2026年夏入大阪大学情报科学研究科经验谈",
+    "url": "https://zhuanlan.zhihu.com/p/2069735419789448386",
+    "background": {
+      "school": "双非",
+      "major": "软件工程",
+      "japanese": "JLPT N2 139 分",
+      "english": "TOEFL 4.0、TOEIC 770"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "osaka-university/IST/mm",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "failed"
+      },
+      {
+        "scope": "osaka-university/IST/bi",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2026年8月 名古屋大学知能システム学専攻合格经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/2072840198644298560",
+    "background": {
+      "school": "双非",
+      "major": "软件工程",
+      "japanese": "JLPT N2 93 分",
+      "english": "TOEIC 760"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "nagoya-university/informatics/aisys",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2026夏入修考 东京科学大学EE 九州大学ISEE 法政大学EE(合) 东京大学EEIS 千叶大学EE(落) 电子电气修士直考经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/2088690753782428310",
+    "background": {
+      "school": "上海理工大学",
+      "major": "电子信息工程",
+      "japanese": "JLPT N2 110 分",
+      "english": "TOEFL 4.0"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "institute-of-science-tokyo/engineering/ee",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "kyushu-university/ISEE/ee",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "hosei-university/science_and_engineering/ee",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "tokyo-university/engineering/eeis",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "failed"
+      },
+      {
+        "scope": "chiba-university/science_engineering/electrical_electronic",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "failed"
+      }
+    ]
+  },
+  {
+    "title": "东京大学材料(マテリアル)工学：0私塾0中介大四毕业3个月修考上岸全方位指北经验贴",
+    "url": "https://zhuanlan.zhihu.com/p/2084028769405245188",
+    "background": {
+      "school": "211",
+      "major": "材料",
+      "japanese": "JLPT N2",
+      "english": "TOEFL 90、TOEIC 880"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "tokyo-university/engineering/materials",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed",
+        "admissionYear": 2027
+      }
+    ]
+  },
+  {
+    "title": "2026年神户大学システム情報学研究科/电气通信大学情报学一般入試合格",
+    "url": "https://zhuanlan.zhihu.com/p/2079542745170028135",
+    "background": {
+      "school": "普通一本",
+      "major": "数据科学",
+      "japanese": "JLPT N2",
+      "english": "TOEFL 4.0、TOEIC 785"
+    },
+    "publishedYear": 2026,
+    "placements": [
+      {
+        "scope": "kobe-university/system_informatics",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "UEC/informatics_and_engineering/is",
+        "examYear": 2026,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "nagoya-university/informatics/aisys",
+        "examYear": 2025,
+        "outcome": "failed"
       }
     ]
   }

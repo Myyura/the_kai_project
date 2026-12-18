@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const childProcess = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
+const {createRequire} = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
@@ -26,7 +27,7 @@ function loadTypeScriptModule(relativePath) {
     plugins: [transformTypescript, transformModules],
   }).code;
   const loaded = { exports: {} };
-  Function('module', 'exports', 'require', transformed)(loaded, loaded.exports, require);
+  Function('module', 'exports', 'require', transformed)(loaded, loaded.exports, createRequire(filename));
   return loaded.exports;
 }
 
@@ -312,6 +313,7 @@ test('the signed converter and workflow stage all categories and the refreshed c
     }
     for (const relativePath of [
       'scripts/tag-taxonomy.js', 'plugins/experience-blog/catalog.cjs', 'src/data/experiences/external.cjs',
+      'supabase/functions/content-submissions/background.mjs',
     ]) {
       const target = path.join(repoRoot, relativePath);
       fs.mkdirSync(path.dirname(target), {recursive: true});

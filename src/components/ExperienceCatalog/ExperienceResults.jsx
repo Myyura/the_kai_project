@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import Link from '@docusaurus/Link';
-import {FiArrowUp, FiArrowUpRight, FiBookOpen, FiChevronDown, FiEdit3, FiExternalLink} from 'react-icons/fi';
+import {FiArrowUp, FiArrowUpRight, FiBookOpen, FiChevronDown, FiEdit3, FiExternalLink, FiUser} from 'react-icons/fi';
 import BrowseSearchField from '@site/src/components/BrowseSearchField';
 import BrowseEmptyState from '@site/src/components/BrowseEmptyState';
 import {OUTCOME_FILTERS, outcomeGroup} from '@site/src/data/experiences/outcomes.cjs';
@@ -63,9 +63,11 @@ function Story({result: {entry, placements}, index, filters, archive}) {
       <div>
         <h3>{internal ? <Link to={entry.url}>{entry.title}</Link> : <a href={entry.url}>{entry.title}</a>}</h3>
         <div className={styles.byline}>
-          {internal ? <><FiBookOpen aria-hidden="true" />{t.internal}</> : <><FiExternalLink aria-hidden="true" />{entry.source}</>}
-          {entry.authors?.length > 0 && <span>{entry.authors.join(' · ')}</span>}
-          {entry.background && <span>{entry.background}</span>}
+          <span>
+            {internal ? <><FiBookOpen aria-hidden="true" />{t.internal}</> : <><FiExternalLink aria-hidden="true" />{entry.source}</>}
+            {entry.authors?.length > 0 && ` · ${entry.authors.join(' · ')}`}
+          </span>
+          {entry.background && <span><FiUser role="img" title={t.candidateBackground} />{entry.background}</span>}
         </div>
         {sharedDate && <div className={styles.dates} title={t.sortNote}>{dates[0]}</div>}
       </div>

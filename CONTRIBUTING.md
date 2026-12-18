@@ -259,7 +259,11 @@ Only graduate school pages embed the story list, which readers can filter by pro
 
 Add an optional `outcome` to each confirmed attempt using `passed`, `failed`, `screened_out` (document screening), or `withdrawn` (withdrew after taking part). Omit it when the source is unclear. Never apply one result to every program or season. Website contributors can provide evidence in the notes for reviewers to check before adding a result. On-site stories can include a `keywords` array of search terms supported by the text.
 
-Keep the original `outcome` values. The interface shows only “Passed”, “Failed”, and “Unmarked”, grouping unsuccessful document screening and withdrawals under “Failed”. With the applicant’s consent to publish, you may add a short `background` field to an external entry or an on-site story’s frontmatter. Omit it if information or consent is missing. Never infer personal details.
+Keep the original `outcome` values. The interface shows only “Passed”, “Failed”, and “Unmarked”, grouping unsuccessful document screening and withdrawals under “Failed”.
+
+**Optional applicant background** appears once per story as “University · Major · Japanese / English”. Use an undergraduate school name or description such as 985, 211, 双非 or a Japanese university. Give a broad major such as math or computer science. Only include information the applicant has agreed to share. Leave unknown fields blank.
+
+External entries and on-site frontmatter accept a top-level `background` object. Each field is an optional single-line string of up to 40 characters. Quote any numeric school category.
 
 **On-site stories**: add a dated Markdown file under `blog/`, reference an author ID from [blog/authors.yml](blog/authors.yml), and supply `experience` classifications:
 
@@ -267,6 +271,11 @@ Keep the original `outcome` values. The interface shows only “Passed”, “Fa
 ---
 title: My CBMS summer exam experience
 authors: yourAuthorId
+background:
+  school: "211"
+  major: Computer science
+  japanese: JLPT N2
+  english: TOEFL 92
 experience:
   - scope: tokyo-university/frontier_sciences/cbms
     examYear: 2025

@@ -1,3 +1,5 @@
+import {BACKGROUND_MAX_LENGTH, normalizeBackground} from './background.mjs';
+
 export type ExperiencePlacement = {
   scope: string;
   admissionYear?: number;
@@ -10,6 +12,7 @@ export type ExperienceSubmission = {
   title: string;
   publishedYear: number;
   placements: ExperiencePlacement[];
+  background?: {school?: string; major?: string; japanese?: string; english?: string};
   notes: string;
   url?: string;
   markdown?: string;
@@ -57,6 +60,15 @@ export function normalizeExperienceRequest(value: unknown, now = new Date()): {d
   const notes = typeof input.notes === 'string' ? input.notes.trim() : '';
   if (notes.length > 2000) return fail('Review notes must be at most 2,000 characters.');
   const data: ExperienceSubmission = {kind, title, publishedYear: Number(publishedYear), placements, notes};
+  try {
+    const background = normalizeBackground(input.background);
+    if (background) data.background = background;
+  } catch {
+    return {error: {
+      code: 'invalid_experience_background',
+      message: `Use one line of up to ${BACKGROUND_MAX_LENGTH} characters for each optional background field.`,
+    }};
+  }
   if (kind === 'external') {
     if (input.markdown) return fail('External recommendations must not include copied article content.');
     try {

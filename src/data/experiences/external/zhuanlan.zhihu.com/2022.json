@@ -232,6 +232,9 @@
   {
     "title": "双非转码6个月考取名古屋大学情报学知能システム+東京大学新領域人間環境经验分享",
     "url": "https://zhuanlan.zhihu.com/p/404740458",
+    "background": {
+      "school": "双非"
+    },
     "placements": [
       {
         "scope": "tokyo-university/frontier_sciences/hes",
@@ -306,6 +309,37 @@
         "scope": "tokyo-university/III/expression",
         "season": "summer",
         "examYear": 2021
+      }
+    ]
+  },
+  {
+    "title": "东京大学TMI（技术经验战略学），经济学研究科数量ファイナンスコース（量化金融course）合格经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/416787503",
+    "background": {
+      "school": "早稻田大学",
+      "major": "经济学",
+      "english": "TOEFL 110+"
+    },
+    "publishedYear": 2021,
+    "placements": [
+      {
+        "scope": "tokyo-university/engineering/tmi",
+        "examYear": 2021,
+        "season": "summer",
+        "admissionYear": 2022,
+        "outcome": "passed"
+      },
+      {
+        "scope": "tokyo-university/economics/management",
+        "examYear": 2021,
+        "season": "summer",
+        "admissionYear": 2022,
+        "outcome": "passed"
+      },
+      {
+        "scope": "waseda-university/economics",
+        "admissionYear": 2022,
+        "outcome": "passed"
       }
     ]
   }

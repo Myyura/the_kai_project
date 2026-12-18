@@ -1,6 +1,7 @@
 const {catalogScopes} = require('../../src/data/universityCatalog.cjs');
 const {EXPERIENCE_OUTCOMES} = require('../../src/data/experiences/outcomes.cjs');
 const {resolveExperienceYear} = require('../../src/data/experiences/years.cjs');
+const {formatBackground, normalizeBackground} = require('../../supabase/functions/content-submissions/background.mjs');
 
 function assert(condition, message) {
   if (!condition) throw new Error(`Experience catalog: ${message}`);
@@ -11,10 +12,12 @@ function text(value) {
 }
 
 function optionalBackground(value, title) {
-  if (value == null) return {};
-  assert(typeof value === 'string', `${title}: invalid background`);
-  const background = value.trim();
-  return background ? {background} : {};
+  try {
+    const background = formatBackground(normalizeBackground(value));
+    return background ? {background} : {};
+  } catch (cause) {
+    throw new Error(`Experience catalog: ${title}: invalid background`, {cause});
+  }
 }
 
 function validatePlacements(placements, programs, title) {

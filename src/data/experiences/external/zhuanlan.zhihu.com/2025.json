@@ -127,6 +127,9 @@
   {
     "title": "24.8修考夏入 商科选手一战北大软微落榜后上岸东大情理的故事",
     "url": "https://zhuanlan.zhihu.com/p/718108565",
+    "background": {
+      "major": "商科"
+    },
     "placements": [
       {
         "scope": "tokyo-university/IST/ci",
@@ -532,6 +535,9 @@
   {
     "title": "2024双非跨专业夏入勇闯东京大学电气电子专攻合格经验贴",
     "url": "https://zhuanlan.zhihu.com/p/718605765",
+    "background": {
+      "school": "双非"
+    },
     "placements": [
       {
         "scope": "tokyo-university/engineering/eeis",
@@ -592,6 +598,9 @@
   {
     "title": "合格经验丨东京大学 情报学环先端表现情报学 冬季入试 修士考试 纯计算机背景（2025.2）",
     "url": "https://zhuanlan.zhihu.com/p/25107972469",
+    "background": {
+      "major": "计算机"
+    },
     "placements": [
       {
         "scope": "tokyo-university/III/expression",
@@ -604,6 +613,9 @@
   {
     "title": "【文转理】名古屋大学知能情报冬入修士考合格 全网最全文转理攻略",
     "url": "https://zhuanlan.zhihu.com/p/25743174640",
+    "background": {
+      "major": "文科"
+    },
     "placements": [
       {
         "scope": "nagoya-university/informatics/aisys",
@@ -823,6 +835,99 @@
     "placements": [
       {
         "scope": "naist/science_and_technology/information_science",
+        "examYear": 2024,
+        "season": "summer",
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2024夏入旅游签直考九州大学情报学合格经验贴",
+    "url": "https://zhuanlan.zhihu.com/p/737225214",
+    "background": {
+      "school": "双非",
+      "major": "软件工程",
+      "japanese": "JLPT N2 126 分",
+      "english": "TOEIC 720"
+    },
+    "publishedYear": 2024,
+    "placements": [
+      {
+        "scope": "kyushu-university/ISEE/ist",
+        "examYear": 2024,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "osaka-university/IST/nw",
+        "examYear": 2024,
+        "season": "summer",
+        "outcome": "failed"
+      }
+    ]
+  },
+  {
+    "title": "一种基于对文献解读能力考察的修考项目——令和7（2025）年度 東京大学大学院工学系研究科 システム創成学専攻入試合格经验贴",
+    "url": "https://zhuanlan.zhihu.com/p/718516024",
+    "background": {
+      "school": "985",
+      "major": "机械工程",
+      "english": "TOEFL 86"
+    },
+    "publishedYear": 2024,
+    "placements": [
+      {
+        "scope": "tokyo-university/engineering/systems",
+        "examYear": 2024,
+        "season": "summer",
+        "admissionYear": 2025,
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2024年8月夏入名古屋大学情報システム合格经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/716012038",
+    "background": {
+      "major": "计算机",
+      "japanese": "JLPT N2 180 分",
+      "english": "TOEIC 950"
+    },
+    "publishedYear": 2024,
+    "placements": [
+      {
+        "scope": "nagoya-university/informatics/is",
+        "examYear": 2024,
+        "season": "summer",
+        "admissionYear": 2025,
+        "outcome": "passed"
+      }
+    ]
+  },
+  {
+    "title": "2024无私塾夏入东京工业大学ee名古屋大学ee九州大学综合理工三合三经验分享",
+    "url": "https://zhuanlan.zhihu.com/p/718900008",
+    "background": {
+      "major": "电气工程",
+      "japanese": "JLPT N2",
+      "english": "TOEIC 880"
+    },
+    "publishedYear": 2024,
+    "placements": [
+      {
+        "scope": "institute-of-science-tokyo/engineering/ee",
+        "examYear": 2024,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "nagoya-university/engineering/nuee",
+        "examYear": 2024,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "kyushu-university/IGSES/iges",
         "examYear": 2024,
         "season": "summer",
         "outcome": "passed"

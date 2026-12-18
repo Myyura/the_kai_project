@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
+const {createRequire} = require('node:module');
 const test = require('node:test');
 const babel = require('@babel/core');
 const matter = require('gray-matter');
@@ -17,11 +18,12 @@ function loadTS(relativePath, extra = '') {
   const source = fs.readFileSync(filename, 'utf8') + extra;
   const code = babel.transformSync(source, {filename, plugins: [require('@babel/plugin-transform-typescript'), require('@babel/plugin-transform-modules-commonjs')]}).code;
   const loaded = {exports: {}};
+  const localRequire = createRequire(filename);
   const resolve = name => {
     if (name.startsWith('npm:')) return {createClient() {}};
     if (name === './http.ts') return {errorResponse: (status, code, message) => ({status, code, message})};
     if (name.endsWith('.ts')) return loadTS(path.relative(path.resolve(__dirname, '..'), path.resolve(path.dirname(filename), name)));
-    return require(name);
+    return localRequire(name);
   };
   Function('module', 'exports', 'require', 'Deno', code)(loaded, loaded.exports, resolve, {env: {get: () => ''}, serve() {}});
   return loaded.exports;
@@ -81,6 +83,67 @@ test('external recommendation round-trips through signed review into the shared 
   }
   assert.equal(catalog.entries[0].placements[2].yearSource, 'publication');
   assert.match(buildPullRequestBody({payload:p, issue:{number:1, html_url:'https://github.com/example/repo/issues/1'}, relativePath:result.relativePath}), /经验贴外链推荐/);
+});
+
+test('both story kinds sign structured background, escape it for review and preserve it in storage', t => {
+  const root = repo(t);
+  const background = {school: 'A | B', major: '[理学] <情報>', japanese: 'N1', english: 'TOEFL'};
+  const input = {...base(), background: {...background, school: '  A | B  ', english: ' TOEFL '}};
+  const blogPosts = [];
+  for (const story of [input, {...input, kind: 'internal', url: undefined, markdown: '我的经验'}]) {
+    const p = payload(story);
+    assert.deepEqual(p.experience.background, background);
+    const issue = signed(p);
+    assert.ok(issue.includes('报考者背景：A \\| B · \\[理学\\] \\<情報\\> · N1 / TOEFL'));
+    const extracted = extractSubmissionFromIssueBody(issue);
+    verifySubmissionSignature(extracted, 'test-secret');
+    assert.deepEqual(extracted.payload, p);
+    const changed = structuredClone(p);
+    changed.experience.background.major = '其他';
+    assert.throws(() => verifySubmissionSignature({...extracted, canonicalPayload: stableStringify(changed)}, 'test-secret'), /verification failed/);
+    const result = writeSubmissionToRepo({repoRoot: root, payload: extracted.payload});
+    if (story.kind === 'internal') {
+      const {data} = matter(fs.readFileSync(path.join(root, result.relativePath), 'utf8'));
+      assert.deepEqual(data.background, background);
+      blogPosts.push({metadata: {...data, permalink: '/blog/story', frontMatter: data}});
+    }
+  }
+  const external = readExternalExperiences(root);
+  assert.deepEqual(external[0].background, background);
+  const catalog = buildCatalog({universities, external, blogPosts, siteUrl: 'https://runjp.com'});
+  const display = 'A | B · [理学] <情報> · N1 / TOEFL';
+  assert.deepEqual(catalog.entries.map(entry => entry.background), [display, display]);
+});
+
+test('empty background is omitted and partial input keeps only supplied fields', () => {
+  for (const story of [base(), {...base(), kind: 'internal', url: undefined, markdown: '我的经验'}]) {
+    const original = payload(story);
+    assert.equal('background' in original.experience, false);
+    assert.doesNotMatch(signed(original), /报考者背景/);
+    for (const background of ['', {}, {school: ' ', japanese: '', major: '  ', english: ''}]) {
+      assert.deepEqual(payload({...story, background}), original);
+    }
+    const partial = payload({...story, background: {school: '', major: ' 数学 ', japanese: ' ', english: ' IELTS '}});
+    assert.deepEqual(partial.experience.background, {major: '数学', english: 'IELTS'});
+    assert.match(signed(partial), /报考者背景：数学 · IELTS\n/);
+    const school = '学'.repeat(40);
+    assert.deepEqual(payload({...story, background: {school}}).experience.background, {school});
+  }
+});
+
+test('Edge and converter reject invalid background before writing either story kind', t => {
+  const root = repo(t);
+  for (const story of [base(), {...base(), kind: 'internal', url: undefined, markdown: '我的经验'}]) {
+    for (const background of ['text', [], {name: 'name'}, {major: 5}, {japanese: 'N1\nN2'}, {english: 'x'.repeat(41)}]) {
+      const body = {submissionType: 'experience', claAccepted: true, experience: {...story, background}};
+      assert.equal(validateSubmission(body, 'Kai').error.code, 'invalid_experience_background');
+      const p = payload(story);
+      p.experience.background = background;
+      assert.throws(() => writeSubmissionToRepo({repoRoot: root, payload: p}), /invalid background/);
+    }
+  }
+  assert.deepEqual(readExternalExperiences(root), []);
+  assert.equal(fs.existsSync(path.join(root, 'blog')), false);
 });
 
 test('duplicate recommendations conflict even when admission year and schools change', t => {
@@ -164,6 +227,7 @@ test('original story is signed once and becomes a classified native blog article
   const root = repo(t);
   const result = writeSubmissionToRepo({repoRoot:root, payload:p});
   const generated = matter(fs.readFileSync(path.join(root,result.relativePath),'utf8'));
+  assert.equal('background' in generated.data, false);
   assert.deepEqual(generated.data.experience, p.experience.placements);
   assert.equal(generated.data.authors[0].name, p.publicAuthor);
   assert.equal(generated.content.trim(), input.markdown);

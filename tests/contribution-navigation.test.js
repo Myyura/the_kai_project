@@ -76,6 +76,7 @@ function dependencies(location, signedIn = true) {
     '@site/src/utils/tags': {getTagLabel: (tag) => tag},
     '@site/src/utils/contributionRoutes': {experienceContributionHref, getContributionMode},
     '@site/supabase/functions/content-submissions/experience.ts': {},
+    '@site/supabase/functions/content-submissions/background.mjs': require('../supabase/functions/content-submissions/background.mjs'),
     '@site/src/components/AdmissionDataContribution': Empty,
     '@site/src/hooks/useProgress': {},
     '@site/src/hooks/useNotes': {},
@@ -153,6 +154,15 @@ test('both contribution modes share navigation and one history while displaying 
     assert.equal(visibleForms.length, 1);
     assert.equal(elements(visibleForms[0], node => node.nodeName === 'input' && attr(node, 'type') === 'url').length, experience ? 1 : 0);
     if (experience) {
+      const background = elements(visibleForms[0], node => attr(node, 'name')?.startsWith('background.'));
+      assert.deepEqual(background.map(node => attr(node, 'name')), [
+        'background.school', 'background.major', 'background.japanese', 'background.english',
+      ]);
+      for (const input of background) {
+        assert.equal(attr(input, 'type'), 'text');
+        assert.equal(attr(input, 'required'), undefined);
+        assert.ok(attr(input, 'placeholder'));
+      }
       const records = elements(visibleForms[0], node => node.nodeName === 'a' && attr(node, 'href')?.endsWith('#contribution-history'));
       assert.equal(records.length, 1);
       const target = new URL(attr(records[0], 'href'), 'https://example.test/me');
@@ -235,12 +245,17 @@ test('experience login preserves the draft and returns to its canonical scoped e
     return runtime;
   };
   const findInput = (runtime, predicate) => treeElements(runtime.current, node => node.type === 'input' && predicate(node.props))[0];
+  const field = (runtime, name) => findInput(runtime, props => props.name === 'background.' + name);
+  const values = {school: '地方公立大学', major: '工学', japanese: 'JLPT N1', english: 'TOEFL 95'};
   const signedOut = createEditor(false);
   try {
     await signedOut.flush();
     findInput(signedOut, props => props.maxLength === 240).props.onChange({target: {value: 'My exam experience'}});
     findInput(signedOut, props => props.type === 'url').props.onChange({target: {value: 'https://example.test/my-story'}});
+    for (const [key, value] of Object.entries(values)) field(signedOut, key).props.onChange({target: {value}});
     await signedOut.flush();
+    const preview = treeElements(signedOut.current, node => node.props?.className === 'backgroundPreview')[0];
+    assert.ok(treeElements(preview, node => node.props?.children.includes('地方公立大学 · 工学 · JLPT N1 / TOEFL 95')).length);
     treeElements(signedOut.current, node => node.type === Link && node.props.to === '/login')[0].props.onClick();
     assert.equal(loginIntent.returnTo, location.pathname + location.search);
     assert.equal(loginIntent.intent, 'submit-experience');
@@ -253,6 +268,15 @@ test('experience login preserves the draft and returns to its canonical scoped e
     await signedIn.flush();
     assert.equal(findInput(signedIn, props => props.maxLength === 240).props.value, 'My exam experience');
     assert.equal(findInput(signedIn, props => props.type === 'url').props.value, 'https://example.test/my-story');
+    for (const [key, value] of Object.entries(values)) assert.equal(field(signedIn, key).props.value, value);
+    const switchMode = async name => {
+      treeElements(signedIn.current, node => node.type === 'button' && node.props.children.includes(name))[0].props.onClick();
+      await signedIn.flush();
+    };
+    await switchMode('站内原创');
+    for (const key of Object.keys(values)) assert.equal(field(signedIn, key).props.value, '');
+    await switchMode('推荐外链');
+    assert.equal(field(signedIn, 'major').props.value, '工学');
     assert.equal(stored.has('kai_experience_login_draft'), false);
   } finally {
     signedIn.unmount();
@@ -268,7 +292,7 @@ function archiveFixture(language = 'zh', search = '') {
   const catalog = buildCatalog({
     universities: shared, blogPosts: [], siteUrl: 'https://runjp.com',
     external: [
-      {title: 'One story', url: 'https://example.test/both', background: '数学专业', placements: [
+      {title: 'One story', url: 'https://example.test/both', background: {major: '数学专业'}, placements: [
         {scope: 'tokyo/ist/cs', examYear: 2025, season: 'winter', outcome: 'failed'},
         {scope: 'tokyo/ist/cs', examYear: 2025, season: 'summer', outcome: 'passed'},
         {scope: 'tokyo/ist/ai', admissionYear: 2026},
@@ -339,16 +363,19 @@ test('directory limits each story to three matching records, with one source and
   assert.equal(elements(parseFragment(failed), n => hasClass(n, 'failed')).length, 3);
 });
 
-test('each exam season and outcome renders in all three languages on the archive and directory', () => {
-  for (const [language, winter, summer, failed, passed] of [
-    ['zh', '冬入', '夏入', '未合格', '合格'],
-    ['ja', '冬季', '夏季', '不合格', '合格'],
-    ['en', 'Winter', 'Summer', 'Failed', 'Passed'],
+test('seasons, outcomes and optional background labels are localized on the archive and directory', () => {
+  for (const [language, winter, summer, failed, passed, backgroundLabel] of [
+    ['zh', '冬入', '夏入', '未合格', '合格', '考生背景'],
+    ['ja', '冬季', '夏季', '不合格', '合格', '受験者の経歴'],
+    ['en', 'Winter', 'Summer', 'Failed', 'Passed', 'Applicant background'],
   ]) {
     const {experienceArchive, archiveHtml, directoryHtml} = archiveFixture(language);
     for (const html of [archiveHtml(experienceArchive('/docs/category/ist')), directoryHtml()]) {
       assert.doesNotMatch(html, /undefined/);
-      const attempts = elements(parseFragment(html), node => hasClass(node, 'attempt'));
+      const document = parseFragment(html);
+      const bylines = elements(document, node => hasClass(node, 'byline'));
+      assert.deepEqual(bylines.map(row => elements(row, n => n.value === backgroundLabel).length), [1, 0]);
+      const attempts = elements(document, node => hasClass(node, 'attempt'));
       const texts = attempts.map(attempt => elements(attempt, n => n.nodeName === '#text').map(n => n.value));
       assert.ok(texts.some(row => row.some(t => t.includes(`2025 ${winter}`)) && row.includes(failed)));
       assert.ok(texts.some(row => row.some(t => t.includes(`2025 ${summer}`)) && row.includes(passed)));

@@ -309,11 +309,22 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: .35rem;
+  gap: .15rem .85rem;
 }
 
-.byline span {
-  margin-left: .35rem;
+.byline > span {
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.byline svg {
+  flex: none;
+  align-self: flex-start;
+  margin-top: .3em;
 }
 
 .attempt {
@@ -327,13 +338,26 @@
 }
 
 .directory .attempt {
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: .35rem;
+  display: flex;
+  gap: .55rem;
   line-height: 1.4;
 }
 
+.directory .attempt > div {
+  min-width: 0;
+}
+
+.directory .outcome {
+  flex: none;
+  white-space: nowrap;
+}
+
+.directory .unknown {
+  background: var(--ifm-color-emphasis-100);
+}
+
 .directory .attempt + .attempt {
-  margin-top: .3rem;
+  margin-top: .4rem;
   padding-top: 0;
   border-top: 0;
 }
@@ -342,8 +366,38 @@
   padding-block: .85rem;
 }
 
+.directory .story h3 a {
+  color: var(--ifm-link-color);
+  font-weight: 650;
+}
+
 .directory .program {
+  --ifm-link-color: var(--ifm-color-emphasis-800);
   font-weight: 500;
+}
+
+.directory .program:focus-visible {
+  --ifm-link-color: var(--ifm-color-primary);
+}
+
+.directory .program svg {
+  color: var(--ifm-color-primary);
+}
+
+@container (min-width: 34.01rem) {
+  .directory :is(.story, .columns) > :last-child {
+    border-inline-start: 1px solid var(--ifm-color-emphasis-200);
+    padding-inline-start: 1rem;
+  }
+
+  .directory .story > :last-child {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-width: 0;
+  }
 }
 
 .expand {
@@ -462,6 +516,11 @@
     grid-template-columns: minmax(0, 1fr);
     gap: .65rem;
     padding-inline: 0;
+  }
+
+  .directory .story > :last-child {
+    border-inline-start: 2px solid var(--ifm-color-emphasis-200);
+    padding-inline-start: .75rem;
   }
 
   .attempt {

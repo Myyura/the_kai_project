@@ -36,10 +36,18 @@ test('background is taken only from explicit, nonblank article metadata', () => 
   const entries = (fields) => buildCatalog({
     ...context, external: [{...article, ...fields}], blogPosts: [native(fields)],
   }).entries;
-  for (const fields of [{}, {background: ''}, {background: '　 \t'}, {background: null}]) {
+  for (const fields of [{}, {background: ''}, {background: '　 \t'}, {background: null}, {background: {major: '  '}}]) {
     assert.ok(entries(fields).every((entry) => !('background' in entry)));
   }
-  assert.deepEqual(entries({background: '  测试背景  '}).map((entry) => entry.background), ['测试背景', '测试背景']);
+  for (const [background, expected] of [
+    [{english: 'TOEFL 92', japanese: ' JLPT N2 ', major: '数学', school: ' 211 '}, '211 · 数学 · JLPT N2 / TOEFL 92'],
+    [{school: '日本学部', english: 'TOEIC 850'}, '日本学部 · TOEIC 850'],
+    [{major: ' 计算机 ', japanese: 'JLPT N1'}, '计算机 · JLPT N1'],
+    [{english: ' IELTS 6.5 '}, 'IELTS 6.5'],
+  ]) {
+    assert.deepEqual(entries({background}).map(entry => entry.background), [expected, expected]);
+  }
+  assert.throws(() => entries({background: {research: '几何'}}), /invalid background/);
   assert.throws(() => entries({background: ['测试背景']}), /invalid background/);
 });
 

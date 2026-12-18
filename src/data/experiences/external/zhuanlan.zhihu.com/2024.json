@@ -364,5 +364,36 @@
         "outcome": "passed"
       }
     ]
+  },
+  {
+    "title": "2023年度 名大情报系统 合格经验/阪大情报 东工情报工学备考经验",
+    "url": "https://zhuanlan.zhihu.com/p/650726971",
+    "background": {
+      "school": "211",
+      "major": "信息管理",
+      "japanese": "JLPT N2 122 分",
+      "english": "TOEIC 770"
+    },
+    "publishedYear": 2023,
+    "placements": [
+      {
+        "scope": "nagoya-university/informatics/is",
+        "examYear": 2023,
+        "season": "summer",
+        "outcome": "passed"
+      },
+      {
+        "scope": "osaka-university/IST/is",
+        "examYear": 2023,
+        "season": "summer",
+        "outcome": "failed"
+      },
+      {
+        "scope": "institute-of-science-tokyo/MCS/cs",
+        "examYear": 2023,
+        "season": "summer",
+        "outcome": "failed"
+      }
+    ]
   }
 ]

@@ -14,6 +14,9 @@
   {
     "title": "东大电情2023冬入试合格经验|双非院校上岸东京大学",
     "url": "https://zhuanlan.zhihu.com/p/616506376",
+    "background": {
+      "school": "双非"
+    },
     "placements": [
       {
         "scope": "tokyo-university/IST/denshi",
@@ -177,6 +180,9 @@
   {
     "title": "双非上岸东京大学复杂理工入试经验分享|国内单冲经验教训",
     "url": "https://zhuanlan.zhihu.com/p/561910160",
+    "background": {
+      "school": "双非"
+    },
     "placements": [
       {
         "scope": "tokyo-university/frontier_sciences/cse",

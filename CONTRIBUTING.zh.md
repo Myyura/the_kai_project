@@ -234,7 +234,7 @@ yarn tags:audit
 
 提交后生成带签名的公开 Issue。维护者添加 `submission:ready-for-pr` 后，外链按来源和入学年度写入 `src/data/experiences/external/<来源域名>/<入学年度>.json`，原创生成带 `experience` frontmatter 的博客文件，并创建草稿 PR。重复外链会跨所有分组检查并进入冲突处理，不覆盖原记录；知乎分享参数和锚点不视为不同文章。只有合并 PR 并部署后才出现在公开目录。
 
-新 fork 在空数据库执行 [当前基线](src/services/schema.sql)，部署 `content-submissions` Edge Function 并配置投稿 secrets 后即可使用经验贴投稿，无需额外升级 SQL。基线包含 `experience_data`、`admission_data`、审核状态和完整约束，经验贴不计入题解／纠错积分。已经完成当前版本升级的数据库无需再次执行基线。外链的 CLA 确认只涉及提交的链接和分类，不代表原作者授权转载正文。
+新 fork 在空数据库执行 [当前基线](src/services/schema.sql)，部署 `content-submissions` Edge Function 并配置投稿 secrets 后即可使用经验贴投稿，无需额外升级 SQL。基线包含 `experience_data`、`admission_data`、审核状态和完整约束，经验贴不计入题解／纠错积分。已经完成当前版本升级的数据库无需再次执行基线。外链的 CLA 确认只涉及提交的文章信息，不代表原作者授权转载正文。
 
 `/blog` 是按院校、研究科和专攻浏览的统一目录，包含站内正文与直接跳转的外部文章。
 
@@ -242,7 +242,11 @@ yarn tags:audit
 
 每次报考可单独填写 `outcome`。只在原文能确认对应专攻、考期和结果时标注，取值为 `passed`（合格）、`failed`（未合格）、`screened_out`（书类未过）或 `withdrawn`（已参加部分选拔后放弃）。不确定就省略，不能把一处合格套用到全部志愿。网页投稿可在补充说明中注明依据，审核者核实后在对应分类补入结果。站内原创可用 `keywords` 字符串数组补充正文中确实涉及的检索词。
 
-保留 `outcome` 原值。界面只显示「合格」「未合格」「未标注」，书类未过和中途放弃并入「未合格」。经本人同意公开的简短背景可写入外链记录或站内文章 frontmatter 的 `background` 字段。缺少信息或未获同意时省略，不作推测。
+保留 `outcome` 原值。界面只显示「合格」「未合格」「未标注」，书类未过和中途放弃并入「未合格」。
+
+**考生背景（选填）** 每篇文章只填一次。目录按「学校 · 专业 · 日语成绩 / 英语成绩」显示，自动跳过空项。学校可写 985、211、双非、日本学部或具体校名，专业写计算机、机械、数学等大类即可。只填考生同意公开的信息，缺失时留空，不根据报考专攻推测本科背景。
+
+手动投稿时，外链记录和原创文章的 frontmatter 都可使用顶层 `background` 对象。四个字段均为单行字符串，每项最多 40 个字符。数字形式的学校类别也要加引号。
 
 **站内投稿**：在 `blog/` 下新增带日期的 Markdown 文件，使用 [blog/authors.yml](blog/authors.yml) 中的作者 ID，并在 frontmatter 中填写 `experience` 分类：
 
@@ -250,6 +254,11 @@ yarn tags:audit
 ---
 title: 我的 CBMS 夏入经验
 authors: yourAuthorId
+background:
+  school: "211"
+  major: 计算机
+  japanese: JLPT N2
+  english: TOEFL 92
 experience:
   - scope: tokyo-university/frontier_sciences/cbms
     examYear: 2025
