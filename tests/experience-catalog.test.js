@@ -5,6 +5,7 @@ const path = require('node:path');
 const matter = require('gray-matter');
 const {buildCatalog} = require('../plugins/experience-blog/catalog.cjs');
 const {readExternalExperiences} = require('../src/data/experiences/external.cjs');
+const {OUTCOME_FILTERS, outcomeGroup} = require('../src/data/experiences/outcomes.cjs');
 const {readFilters, filterSearch, indexCatalog, filterEntries} = require('../src/components/ExperienceCatalog/model.cjs');
 const {catalogScopes, examUniversities} = require('../src/data/universityCatalog.cjs');
 
@@ -13,7 +14,7 @@ const universities = [
     {id: 'ist', name: '情報理工学系研究科', aliases: ['IST'], programs: [{id: 'cs', name: 'コンピュータ科学', aliases: ['CS']}]},
     {id: 'frontier', name: '新領域創成科学研究科', programs: [{id: 'cbms', name: 'メディカル情報生命', aliases: ['CBMS']}]},
   ]},
-  {id: 'kyoto', name: '京都大学', departments: [
+  {id: 'kyoto', name: '京都大学', aliases: ['京大'], departments: [
     {id: 'informatics', name: '情報学研究科', programs: [{id: 'cce', name: '通信情報システム'}]},
   ]},
 ];
@@ -55,7 +56,16 @@ test('program and year must match the same placement, and multi-program stories 
   assert.equal(filterEntries(catalog, {program: 'tokyo/ist/cs', year: '2024'}).length, 0);
   assert.equal(filterEntries(catalog, {program: 'tokyo/frontier/cbms', year: '2025'}).length, 1);
   assert.equal(filterEntries(catalog, {school: 'kyoto', year: '2025'}).length, 1);
-  assert.equal(filterEntries(catalog, {kind: 'internal'}).length, 1);
+});
+
+test('legacy source filters cannot hide stories or change the original kind and order', () => {
+  const catalog = build();
+  for (const kind of ['internal', 'external']) {
+    assert.deepEqual(readFilters(`?kind=${kind}`, catalog), readFilters('', catalog));
+    assert.equal('kind' in readFilters(`?kind=${kind}`, catalog), false);
+    assert.equal(filterSearch({kind, year: '2025'}), '?year=2025');
+    assert.deepEqual(filterEntries(catalog, {kind}).map(({entry}) => entry.kind), ['internal', 'external']);
+  }
 });
 
 test('scope counts count each story once across years, programs and schools', () => {
@@ -74,7 +84,7 @@ test('scope counts count each story once across years, programs and schools', ()
   for (const program of catalog.programs) {
     assert.equal(index.programCounts.get(program.id) || 0, filterEntries(catalog, {program: program.id}).length);
   }
-  for (const filters of [{}, {q: '东大'}, {program: 'tokyo/ist/cs', year: '2026'}, {kind: 'internal'}]) {
+  for (const filters of [{}, {q: '东大'}, {program: 'tokyo/ist/cs', year: '2026'}, {outcome: 'unknown'}]) {
     assert.deepEqual(filterEntries(catalog, filters, index), filterEntries(catalog, filters));
   }
 });
@@ -85,6 +95,74 @@ test('title, author, school aliases and program aliases filter without indexing 
   assert.equal(filterEntries(catalog, {q: '东大 cbms'}).length, 1);
   assert.equal(filterEntries(catalog, {program: 'tokyo/ist/cs', q: 'cbms'}).length, 0);
   assert.equal(filterEntries(catalog, {q: 'does not exist'}).length, 0);
+});
+
+test('standalone school, program and season terms constrain one attempt even when the title names several', () => {
+  const catalog = build({external: [{
+    ...external[0],
+    title: '東京大学 CBMS 冬入与京大夏入',
+    placements: [...external[0].placements, {scope: 'kyoto/informatics/cce', examYear: 2024, season: 'summer'}],
+  }]});
+  const scopes = (q) => filterEntries(catalog, {q}).flatMap(({placements}) => placements.map((p) => p.scope));
+  assert.deepEqual(scopes('京大 冬入'), ['kyoto/informatics/cce']);
+  assert.deepEqual(scopes('京大 CBMS'), []);
+  assert.deepEqual(scopes('CBMS 夏入'), []);
+  assert.deepEqual(scopes('IST CBMS'), []);
+  for (const season of ['夏入', '夏入试', '夏季入試', 'SUMMER']) {
+    assert.deepEqual(scopes(`东大 CS ${season}`), ['tokyo/ist/cs']);
+  }
+  for (const season of ['冬入', '冬季入试', '冬入試', 'winter']) {
+    assert.deepEqual(scopes(`東京大学 ＣＢＭＳ ${season}`), ['tokyo/frontier/cbms']);
+  }
+});
+
+test('curated keywords on an original story can be combined with a program alias', () => {
+  const catalog = build({blogPosts: [native({experience: [{scope: 'tokyo/frontier/cbms'}], keywords: ['套磁', '研究计划书']})]});
+  assert.deepEqual(filterEntries(catalog, {q: 'CBMS 套磁'}).map(({entry}) => entry.url), ['/blog/native']);
+  assert.equal(filterEntries(catalog, {q: 'CS 研究计划书'}).length, 0);
+});
+
+test('department counts include partial classifications and child programs once per story', () => {
+  const catalog = build({external: [{...external[0], placements: [
+    {scope: 'tokyo/ist'}, ...external[0].placements, {scope: 'tokyo/ist/cs', admissionYear: 2026},
+  ]}]});
+  const index = indexCatalog(catalog);
+  assert.equal(index.departmentCounts.get('tokyo/ist'), 1);
+  const [result] = filterEntries(catalog, {department: 'tokyo/ist'}, index);
+  assert.deepEqual(result.placements.map((p) => p.scope), ['tokyo/ist', 'tokyo/ist/cs', 'tokyo/ist/cs']);
+  assert.equal(filterEntries(catalog, {program: 'tokyo/ist'})[0].placements.length, 1);
+  assert.equal(filterEntries(catalog, {department: 'tokyo/ist', program: 'tokyo/frontier/cbms'}).length, 0);
+});
+
+test('outcome, season and year cannot be combined across attempts, and unconfirmed stays unknown', () => {
+  const catalog = build({external: [{...external[0], placements: [
+    {scope: 'tokyo/ist/cs', examYear: 2024, season: 'summer', outcome: 'failed'},
+    {scope: 'tokyo/ist/cs', examYear: 2025, season: 'winter', outcome: 'passed'},
+    {scope: 'tokyo/frontier/cbms', admissionYear: 2026},
+  ]}], blogPosts: []});
+  assert.equal(filterEntries(catalog, {season: 'summer', outcome: 'passed'}).length, 0);
+  assert.equal(filterEntries(catalog, {year: '2026', outcome: 'failed'}).length, 0);
+  assert.equal(filterEntries(catalog, {year: '2025', outcome: 'passed'})[0].placements[0].season, 'winter');
+  assert.deepEqual(filterEntries(catalog, {outcome: 'unknown'})[0].placements.map((p) => p.scope), ['tokyo/frontier/cbms']);
+});
+
+test('three outcome groups preserve the raw attempts and canonicalize older filter links', () => {
+  const outcomes = ['passed', 'failed', 'screened_out', 'withdrawn'];
+  const placements = outcomes.map((outcome, index) => ({scope: 'tokyo/ist/cs', admissionYear: 2020 + index, outcome}));
+  placements.push({scope: 'tokyo/ist/cs', admissionYear: 2024});
+  const catalog = build({external: [{...external[0], placements}], blogPosts: []});
+  assert.deepEqual(OUTCOME_FILTERS, ['passed', 'failed', 'unknown']);
+  assert.deepEqual([...outcomes, undefined].map(outcomeGroup), ['passed', 'failed', 'failed', 'failed', 'unknown']);
+  const attempts = (outcome) => filterEntries(catalog, {outcome})[0].placements.map((p) => p.outcome);
+  assert.deepEqual(attempts('passed'), ['passed']);
+  assert.deepEqual(attempts('failed'), ['failed', 'screened_out', 'withdrawn']);
+  assert.deepEqual(attempts('unknown'), [undefined]);
+  for (const outcome of ['screened_out', 'withdrawn']) {
+    assert.equal(readFilters(`?outcome=${outcome}`, catalog).outcome, 'failed');
+    assert.equal(filterSearch({outcome}), '?outcome=failed');
+    assert.deepEqual(attempts(outcome), attempts('failed'));
+  }
+  assert.deepEqual(attempts(''), [...outcomes, undefined]);
 });
 
 test('sorting uses years within the selected program, including publication-year fallbacks', () => {
@@ -130,6 +208,14 @@ test('URL filters round trip, infer the parent school and reject stale combinati
   assert.equal(readFilters('?school=kyoto&program=tokyo/ist/cs', catalog).program, '');
   assert.equal(readFilters('?school=missing&kind=oops&year=oops&page=-1', catalog).page, 1);
   assert.equal(filterSearch({page: 1, q: ''}), '');
+  for (const outcome of OUTCOME_FILTERS) {
+    const query = {school: 'tokyo', department: 'tokyo/ist', program: 'tokyo/ist/cs', season: 'summer', outcome};
+    assert.deepEqual(readFilters(filterSearch(query), catalog), {...readFilters('', catalog), ...query});
+  }
+  const departmentOnly = readFilters('?department=tokyo/ist&program=tokyo/frontier/cbms', catalog);
+  assert.equal(departmentOnly.school, 'tokyo');
+  assert.equal(departmentOnly.program, '');
+  assert.deepEqual(readFilters('?school=kyoto&department=tokyo/ist&season=fall&outcome=yes', catalog), readFilters('?school=kyoto', catalog));
 });
 
 test('partial classifications retain the known school or department without inventing a program', () => {
@@ -187,6 +273,8 @@ test('experience labels and aliases come from the shared repository hierarchy', 
   // A former school name is an alias of the same current catalog identity.
   assert.equal(catalog.schools.some((school) => school.id === 'tokyo-tech'), false);
   assert.ok(filterEntries(catalog, {school: 'institute-of-science-tokyo', q: '东京工业大学'}).length > 0);
+  assert.deepEqual(filterEntries(catalog, {q: '京大'}), filterEntries(catalog, {school: 'kyoto-university'}));
+  assert.deepEqual(filterEntries(catalog, {q: '京大 DS'}), filterEntries(catalog, {program: 'kyoto-university/informatics/ds'}));
 });
 
 test('reviewed multi-school stories appear under every confirmed classification, once per result', () => {

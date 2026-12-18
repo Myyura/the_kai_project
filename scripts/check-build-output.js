@@ -122,6 +122,9 @@ readRequiredFile(path.join(BUILD_DIR, mathStyles.path.slice(1)), 'Shared math st
 const referencedMainBundles = new Set();
 for (const htmlFile of htmlFiles) {
   const html = fs.readFileSync(htmlFile, 'utf8');
+  if (html.includes('experience-results-heading') && /\b(?:19|20)\d{2} undefined\b/.test(html)) {
+    throw new Error(`Missing localized exam season in ${path.relative(BUILD_DIR, htmlFile)}`);
+  }
   if (/\bhref=["']?\/blog\/(?:authors|tags|archive|page)(?:\.html)?(?:\/|[?#"'\s>]|$)/.test(html)) {
     removedBlogListingLinkFiles.push(htmlFile);
   }

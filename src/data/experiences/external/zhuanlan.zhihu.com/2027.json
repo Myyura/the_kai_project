@@ -7,17 +7,20 @@
       {
         "scope": "tokyo-university/frontier_sciences/cbms",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "osaka-university/IST/mm",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/IST/denshi",
         "season": "winter",
-        "admissionYear": 2026
+        "admissionYear": 2026,
+        "outcome": "screened_out"
       }
     ]
   },
@@ -30,7 +33,8 @@
         "scope": "tokyo-university/engineering/chemsys",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       }
     ]
   },
@@ -43,25 +47,29 @@
         "scope": "tokyo-university/IST/imi",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "failed"
       },
       {
         "scope": "tokyo-university/frontier_sciences/hes",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "failed"
       },
       {
         "scope": "tokyo-university/engineering/mech",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "failed"
       }
     ]
   },
@@ -73,32 +81,38 @@
       {
         "scope": "tokyo-university/frontier_sciences/cse",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "osaka-university/IST/IPS",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "nagoya-university/informatics/aisys",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
         "examYear": 2026,
-        "season": "winter"
+        "season": "winter",
+        "outcome": "failed"
       },
       {
         "scope": "tokyo-university/IST/ci",
         "admissionYear": 2027,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "screened_out"
       }
     ]
   },
@@ -110,12 +124,14 @@
       {
         "scope": "nagoya-university/informatics/complex",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/frontier_sciences/hes",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       },
       {
         "scope": "kyoto-university/informatics/amp",
@@ -126,12 +142,14 @@
       {
         "scope": "kyoto-university/informatics/sys",
         "examYear": 2025,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       },
       {
         "scope": "osaka-university/IST/IPS",
         "examYear": 2025,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       }
     ]
   },
@@ -143,17 +161,20 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "institute-of-science-tokyo/engineering/ee",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "kyushu-university/IGSES/iges",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },
@@ -165,7 +186,8 @@
       {
         "scope": "osaka-university/IST/mm",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "osaka-university/IST/ie",
@@ -183,7 +205,8 @@
         "admissionYear": 2027,
         "examYear": 2026,
         "scope": "tokyo-university/engineering/eeis",
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },
@@ -196,7 +219,8 @@
         "admissionYear": 2027,
         "examYear": 2026,
         "scope": "tokyo-university/IST/denshi",
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },

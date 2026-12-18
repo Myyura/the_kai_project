@@ -255,6 +255,12 @@ For a new fork, apply the [current baseline](src/services/schema.sql) to a blank
 
 `/blog` groups on-site stories and external articles by university, graduate school, and program.
 
+Only graduate school pages embed the story list, which readers can filter by program. Program pages no longer display stories. On `/blog`, each story shows up to three attempts by default. Readers can expand the rest. Sources remain visible, but the source filter has been removed. A story counts once per list and once in each relevant admission year.
+
+Add an optional `outcome` to each confirmed attempt using `passed`, `failed`, `screened_out` (document screening), or `withdrawn` (withdrew after taking part). Omit it when the source is unclear. Never apply one result to every program or season. Website contributors can provide evidence in the notes for reviewers to check before adding a result. On-site stories can include a `keywords` array of search terms supported by the text.
+
+Keep the original `outcome` values. The interface shows only “Passed”, “Failed”, and “Unmarked”, grouping unsuccessful document screening and withdrawals under “Failed”. With the applicant’s consent to publish, you may add a short `background` field to an external entry or an on-site story’s frontmatter. Omit it if information or consent is missing. Never infer personal details.
+
 **On-site stories**: add a dated Markdown file under `blog/`, reference an author ID from [blog/authors.yml](blog/authors.yml), and supply `experience` classifications:
 
 ```yaml

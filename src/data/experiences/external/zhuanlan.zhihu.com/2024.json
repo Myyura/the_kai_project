@@ -22,7 +22,8 @@
       {
         "scope": "tokyo-university/IST/systems",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -33,12 +34,14 @@
       {
         "scope": "tokyo-university/IST/systems",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/engineering/precision",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "failed"
       }
     ]
   },
@@ -49,7 +52,8 @@
       {
         "scope": "tokyo-university/IST/suuri",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -76,12 +80,14 @@
       {
         "scope": "tokyo-university/engineering/mech",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "institute-of-science-tokyo/engineering/mech",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       }
     ]
   },
@@ -92,12 +98,14 @@
       {
         "scope": "tokyo-university/engineering/mech",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },
@@ -108,7 +116,8 @@
       {
         "scope": "tokyo-university/frontier_sciences/cbms",
         "season": "winter",
-        "examYear": 2024
+        "examYear": 2024,
+        "outcome": "passed"
       }
     ]
   },
@@ -167,12 +176,14 @@
       {
         "scope": "tokyo-university/frontier_sciences/cse",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2023
@@ -184,12 +195,14 @@
       {
         "scope": "tokyo-university/frontier_sciences/cse",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -216,12 +229,14 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       },
       {
         "scope": "institute-of-science-tokyo/engineering/ict",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "failed"
       }
     ]
   },
@@ -264,22 +279,26 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       },
       {
         "scope": "institute-of-science-tokyo/engineering/ee",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       },
       {
         "scope": "nagoya-university/engineering/nuee",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       },
       {
         "scope": "kyushu-university/IGSES/iges",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -290,7 +309,8 @@
       {
         "scope": "tokyo-university/engineering/systems",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -301,7 +321,8 @@
       {
         "scope": "tokyo-university/engineering/systems",
         "season": "summer",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -313,7 +334,8 @@
         "scope": "tokyo-university/III/expression",
         "examYear": 2023,
         "admissionYear": 2024,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2023
@@ -326,17 +348,20 @@
       {
         "scope": "osaka-university/IST/nw",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "nagoya-university/informatics/is",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/informatics/cce",
         "examYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   }

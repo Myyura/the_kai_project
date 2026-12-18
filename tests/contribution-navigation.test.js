@@ -258,3 +258,100 @@ test('experience login preserves the draft and returns to its canonical scoped e
     signedIn.unmount();
   }
 });
+
+function archiveFixture(language = 'zh', search = '') {
+  const shared = structuredClone(universities);
+  const department = shared[0].departments[0];
+  department.archiveUrl = '/docs/category/ist';
+  department.programs[0].archiveUrl = '/docs/category/cs';
+  department.programs.push({id: 'ai', name: '知能'}, {id: 'empty', name: '空', archiveUrl: '/docs/category/empty'});
+  const catalog = buildCatalog({
+    universities: shared, blogPosts: [], siteUrl: 'https://runjp.com',
+    external: [
+      {title: 'One story', url: 'https://example.test/both', background: '数学专业', placements: [
+        {scope: 'tokyo/ist/cs', examYear: 2025, season: 'winter', outcome: 'failed'},
+        {scope: 'tokyo/ist/cs', examYear: 2025, season: 'summer', outcome: 'passed'},
+        {scope: 'tokyo/ist/ai', admissionYear: 2026},
+        {scope: 'tokyo/ist/ai', examYear: 2022, season: 'winter', outcome: 'screened_out'},
+        {scope: 'tokyo/ist/cs', examYear: 2021, season: 'summer', outcome: 'withdrawn'},
+      ]},
+      {title: 'Department only', url: 'https://example.test/general', publishedYear: 2024,
+        placements: [{scope: 'tokyo/ist', season: 'winter'}]},
+    ],
+  });
+  const loadArchive = sourceLoader({
+    ...dependencies({pathname: '/blog', search}),
+    '@site/src/data/universities': {universities: shared},
+    '@generated/docusaurus-plugin-content-blog/default/experience-catalog.json': catalog,
+    '@site/src/context/LanguageContext': {useCurrentLanguage: () => language},
+    '@site/src/i18n/useUiText': {useUiText: (namespace) => getUiMessages(namespace, language)},
+  });
+  const {default: Archive, experienceArchive} = loadArchive(path.join(root, 'src/components/ExperienceCatalog/ArchiveExperiences.jsx'));
+  const Directory = loadArchive(path.join(root, 'src/components/ExperienceCatalog/index.jsx')).default;
+  return {
+    experienceArchive,
+    archiveHtml: (archive) => renderToStaticMarkup(React.createElement(Archive, {archive})),
+    directoryHtml: () => renderToStaticMarkup(React.createElement(Directory, {catalog})),
+  };
+}
+
+test('only graduate school pages embed stories and keep the program links and submission scope', () => {
+  const {experienceArchive, archiveHtml} = archiveFixture();
+  for (const route of ['/docs/category/empty', '/docs/category/cs#experiences', '/docs/category/cs-2025', '/docs/category/tokyo']) {
+    assert.equal(experienceArchive(route), undefined);
+  }
+  const dept = experienceArchive('/kai/docs/category/ist/', '/kai/');
+  assert.equal(dept.count, 2);
+  const html = archiveHtml(dept);
+  const document = parseFragment(html);
+  const share = elements(document, node => hasClass(node, 'share'))[0];
+  assert.equal(attr(share, 'href'), experienceContributionHref('tokyo/ist'));
+  assert.equal(elements(document, node => hasClass(node, 'story')).length, 2);
+  assert.equal(elements(document, node => hasClass(node, 'attempt')).length, 6);
+  assert.equal(elements(document, node => hasClass(node, 'failed')).length, 3);
+  assert.match(html, /Department only/);
+  assert.match(html, /href="#exam-catalog"/);
+  assert.match(html, /href="\/docs\/category\/cs#exam-catalog"/);
+  assert.match(html, /2024（发布年）/);
+  assert.match(html, /2026年度/);
+  assert.doesNotMatch(html, /<main|文章来源|全部来源|aria-expanded/);
+});
+
+test('directory limits each story to three matching records, with one source and optional background', () => {
+  const {directoryHtml} = archiveFixture();
+  const html = directoryHtml();
+  const document = parseFragment(html);
+  const stories = elements(document, node => hasClass(node, 'story'));
+  assert.deepEqual(stories.map(story => elements(story, n => hasClass(n, 'attempt')).length), [3, 1]);
+  assert.equal(elements(document, node => hasClass(node, 'expand') && attr(node, 'aria-expanded') === 'false').length, 1);
+  assert.match(html, /展开其余 2 条/);
+  assert.match(html, /東京大学 · コンピュータ科学/);
+  assert.equal(elements(stories[0], n => n.value === '数学专业').length, 1);
+  assert.equal(elements(stories[1], n => n.value === '数学专业').length, 0);
+  assert.doesNotMatch(html, /文章来源|全部来源/);
+  const filters = elements(document, node => hasClass(node, 'filters'))[0];
+  const options = elements(filters, n => n.nodeName === 'option').map(n => attr(n, 'value'));
+  assert.deepEqual(options, ['', 'summer', 'winter', '', 'passed', 'failed', 'unknown']);
+  const failed = archiveFixture('zh', '?outcome=failed').directoryHtml();
+  assert.match(failed, /2022 冬入/);
+  assert.match(failed, /2021 夏入/);
+  assert.doesNotMatch(failed, /展开其余|Department only/);
+  assert.equal(elements(parseFragment(failed), n => hasClass(n, 'failed')).length, 3);
+});
+
+test('each exam season and outcome renders in all three languages on the archive and directory', () => {
+  for (const [language, winter, summer, failed, passed] of [
+    ['zh', '冬入', '夏入', '未合格', '合格'],
+    ['ja', '冬季', '夏季', '不合格', '合格'],
+    ['en', 'Winter', 'Summer', 'Failed', 'Passed'],
+  ]) {
+    const {experienceArchive, archiveHtml, directoryHtml} = archiveFixture(language);
+    for (const html of [archiveHtml(experienceArchive('/docs/category/ist')), directoryHtml()]) {
+      assert.doesNotMatch(html, /undefined/);
+      const attempts = elements(parseFragment(html), node => hasClass(node, 'attempt'));
+      const texts = attempts.map(attempt => elements(attempt, n => n.nodeName === '#text').map(n => n.value));
+      assert.ok(texts.some(row => row.some(t => t.includes(`2025 ${winter}`)) && row.includes(failed)));
+      assert.ok(texts.some(row => row.some(t => t.includes(`2025 ${summer}`)) && row.includes(passed)));
+    }
+  }
+});

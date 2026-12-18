@@ -415,7 +415,8 @@ const universities = [
             "name": "データ科学コース",
             "aliases": [
               "数据科学",
-              "Data Science"
+              "Data Science",
+              "DS"
             ],
             "archiveUrl": "/docs/category/kyoto-university-informatics-ds"
           },

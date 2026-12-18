@@ -33,7 +33,8 @@
       {
         "scope": "waseda-university/FSE/sugaku",
         "examYear": 2017,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },

@@ -6,7 +6,8 @@
       {
         "scope": "tokyo-university/IST/ci",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2020
@@ -18,7 +19,8 @@
       {
         "scope": "tokyo-university/IST/denshi",
         "season": "winter",
-        "examYear": 2021
+        "examYear": 2021,
+        "outcome": "passed"
       }
     ]
   },
@@ -94,7 +96,8 @@
       {
         "scope": "tokyo-university/IST/cs",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       }
     ]
   },
@@ -105,12 +108,14 @@
       {
         "scope": "tokyo-university/IST/imi",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/engineering/precision",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "failed"
       }
     ]
   },
@@ -180,22 +185,26 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "examYear": 2020,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/IST/denshi",
         "examYear": 2019,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       },
       {
         "scope": "tokyo-university/IST/denshi",
         "examYear": 2020,
-        "season": "winter"
+        "season": "winter",
+        "outcome": "failed"
       },
       {
         "scope": "tokyo-university/IST/denshi",
         "examYear": 2020,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
@@ -212,17 +221,20 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/engineering/ee",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       },
       {
         "scope": "osaka-university/engineering/eei",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       }
     ]
   },
@@ -233,7 +245,8 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       }
     ]
   },
@@ -244,7 +257,8 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       }
     ]
   },
@@ -255,7 +269,8 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       }
     ]
   },
@@ -266,7 +281,8 @@
       {
         "scope": "tokyo-university/engineering/tmi",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       }
     ]
   },
@@ -277,12 +293,14 @@
       {
         "scope": "tokyo-university/art_and_sciences/system",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       },
       {
         "scope": "naist/science_and_technology/information_science",
         "season": "summer",
-        "examYear": 2020
+        "examYear": 2020,
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/engineering/systems",

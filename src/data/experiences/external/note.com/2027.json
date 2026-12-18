@@ -8,7 +8,8 @@
         "scope": "institute-of-science-tokyo/engineering/ee",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       }
     ]
   },
@@ -20,7 +21,8 @@
       {
         "scope": "UEC/informatics_and_engineering/mise",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },
@@ -33,13 +35,15 @@
         "scope": "kyoto-university/science/math",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       },
       {
         "scope": "osaka-university/science/math",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       }
     ]
   },
@@ -52,13 +56,15 @@
         "scope": "tokyo-university/mathematical_sciences/ms",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "failed"
       },
       {
         "scope": "nagoya-university/mathematics/math",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       },
       {
         "scope": "hokkaido-university/science/math",
@@ -83,13 +89,15 @@
         "scope": "kyoto-university/science/math",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       },
       {
         "scope": "nagoya-university/mathematics/math",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       }
     ]
   },
@@ -102,13 +110,15 @@
         "scope": "tokyo-university/mathematical_sciences/ms",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       },
       {
         "scope": "kyoto-university/science/math",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       }
     ]
   },
@@ -120,12 +130,14 @@
       {
         "scope": "tokyo-university/science/phys",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       },
       {
         "scope": "osaka-university/science/phys",
         "examYear": 2026,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },
@@ -150,7 +162,8 @@
         "scope": "institute-of-science-tokyo/MCS/is",
         "examYear": 2026,
         "season": "summer",
-        "admissionYear": 2027
+        "admissionYear": 2027,
+        "outcome": "passed"
       }
     ]
   },
@@ -163,7 +176,8 @@
         "admissionYear": 2027,
         "examYear": 2026,
         "scope": "tokyo-university/IST/suuri",
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   }

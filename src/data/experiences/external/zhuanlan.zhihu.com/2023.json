@@ -6,7 +6,8 @@
       {
         "scope": "tokyo-university/IST/ci",
         "season": "winter",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -17,7 +18,8 @@
       {
         "scope": "tokyo-university/IST/denshi",
         "season": "winter",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -28,7 +30,8 @@
       {
         "scope": "tokyo-university/IST/denshi",
         "season": "winter",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -39,12 +42,14 @@
       {
         "scope": "tokyo-university/IST/systems",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/frontier_sciences/cse",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "passed"
       }
     ]
   },
@@ -55,7 +60,8 @@
       {
         "scope": "tokyo-university/IST/cs",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "passed"
       }
     ]
   },
@@ -66,7 +72,8 @@
       {
         "scope": "tokyo-university/IST/cs",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "passed"
       }
     ]
   },
@@ -78,7 +85,8 @@
         "scope": "tokyo-university/frontier_sciences/cbms",
         "season": "winter",
         "examYear": 2023,
-        "admissionYear": 2023
+        "admissionYear": 2023,
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2023
@@ -90,7 +98,8 @@
       {
         "scope": "tokyo-university/frontier_sciences/cbms",
         "season": "winter",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -112,7 +121,8 @@
       {
         "scope": "tokyo-university/frontier_sciences/cbms",
         "season": "winter",
-        "examYear": 2023
+        "examYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -171,7 +181,8 @@
       {
         "scope": "tokyo-university/frontier_sciences/cse",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "passed"
       }
     ]
   },
@@ -182,7 +193,8 @@
       {
         "scope": "tokyo-university/frontier_sciences/hes",
         "examYear": 2022,
-        "admissionYear": 2023
+        "admissionYear": 2023,
+        "outcome": "passed"
       }
     ]
   },
@@ -193,27 +205,32 @@
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "passed"
       },
       {
         "scope": "nagoya-university/engineering/nuee",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "passed"
       },
       {
         "scope": "institute-of-science-tokyo/engineering/ict",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "failed"
       },
       {
         "scope": "kyoto-university/informatics/sys",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "failed"
       },
       {
         "scope": "nagoya-university/informatics/complex",
         "season": "summer",
-        "examYear": 2022
+        "examYear": 2022,
+        "outcome": "failed"
       }
     ]
   },
@@ -238,7 +255,8 @@
     "url": "https://zhuanlan.zhihu.com/p/662568837",
     "placements": [
       {
-        "scope": "tokyo-university/III/expression"
+        "scope": "tokyo-university/III/expression",
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2023
@@ -251,7 +269,8 @@
         "scope": "tokyo-university/III/expression",
         "examYear": 2022,
         "admissionYear": 2023,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },
@@ -263,7 +282,8 @@
         "scope": "tokyo-university/III/applied_computer_science",
         "season": "winter",
         "examYear": 2023,
-        "admissionYear": 2023
+        "admissionYear": 2023,
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2023

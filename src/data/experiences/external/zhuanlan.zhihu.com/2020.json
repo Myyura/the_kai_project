@@ -28,12 +28,14 @@
       {
         "scope": "tokyo-university/IST/systems",
         "season": "summer",
-        "examYear": 2019
+        "examYear": 2019,
+        "outcome": "passed"
       },
       {
         "scope": "tokyo-university/engineering/eeis",
         "season": "summer",
-        "examYear": 2019
+        "examYear": 2019,
+        "outcome": "passed"
       }
     ]
   },
@@ -88,12 +90,14 @@
       {
         "scope": "tokyo-university/frontier_sciences/cbms",
         "examYear": 2018,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "failed"
       },
       {
         "scope": "tokyo-university/frontier_sciences/cbms",
         "examYear": 2019,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       }
     ]
   },
@@ -138,7 +142,8 @@
         "scope": "tokyo-university/engineering/precision",
         "examYear": 2019,
         "admissionYear": 2020,
-        "season": "summer"
+        "season": "summer",
+        "outcome": "passed"
       },
       {
         "scope": "institute-of-science-tokyo/engineering/mech",
@@ -168,7 +173,8 @@
         "scope": "tokyo-university/engineering/systems",
         "season": "summer",
         "examYear": 2019,
-        "admissionYear": 2020
+        "admissionYear": 2020,
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2019
@@ -180,12 +186,14 @@
       {
         "scope": "tokyo-university/engineering/systems",
         "season": "summer",
-        "examYear": 2019
+        "examYear": 2019,
+        "outcome": "passed"
       },
       {
         "scope": "institute-of-science-tokyo/environment_and_society/tse",
         "season": "summer",
-        "examYear": 2019
+        "examYear": 2019,
+        "outcome": "passed"
       }
     ]
   },
@@ -194,7 +202,8 @@
     "url": "https://zhuanlan.zhihu.com/p/203042189",
     "placements": [
       {
-        "scope": "tokyo-university/III/expression"
+        "scope": "tokyo-university/III/expression",
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2020
@@ -207,7 +216,8 @@
         "scope": "tokyo-university/III/applied_computer_science",
         "examYear": 2020,
         "admissionYear": 2020,
-        "season": "winter"
+        "season": "winter",
+        "outcome": "passed"
       }
     ],
     "publishedYear": 2020

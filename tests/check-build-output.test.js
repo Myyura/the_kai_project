@@ -92,6 +92,13 @@ test('the Pages build passes without an offline content export', () => {
   assert.doesNotMatch(output, /Kai content export/);
 });
 
+test('the build rejects missing exam season labels in story lists', () => {
+  for (const filename of ['blog.html', 'docs/category/ist.html']) {
+    const html = '<h2 id="experience-results-heading">备考经验</h2><div>2026 undefined · 2027年度</div>';
+    assert.throws(() => runChecker({extraFiles: {[filename]: html}}), /Missing localized exam season/);
+  }
+});
+
 for (const filename of [
   'content-export/v1/kai-content-v1.json.gz',
   'content-export/v2/renamed-snapshot.zip',
