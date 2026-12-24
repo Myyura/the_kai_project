@@ -1,0 +1,294 @@
+/* Declare the base layer here too. PostCSS compiles layers per file for Safari 14. */
+@layer docusaurus.infima;
+
+/* The desktop nav and mobile secondary drawer share this list. */
+.theme-doc-sidebar-menu {
+  --sidebar-accent: rgb(var(--theme-accent-rgb));
+  --sidebar-surface: var(--ifm-background-surface-color);
+  --school-toolbar-height: 3.125rem;
+  --ifm-menu-color: var(--ifm-color-emphasis-800);
+  --ifm-menu-color-active: var(--sidebar-accent);
+  --ifm-menu-color-background-hover: rgba(var(--theme-accent-rgb), .065);
+  --ifm-menu-color-background-active: rgba(var(--theme-accent-rgb), .1);
+  --ifm-menu-link-padding-horizontal: .6rem;
+  --ifm-menu-link-padding-vertical: .45rem;
+  padding: 0 .5rem 1.25rem .25rem;
+  font-size: .9rem;
+  font-weight: 500;
+}
+
+[data-theme='dark'] .theme-doc-sidebar-menu {
+  --sidebar-surface: var(--ifm-background-color);
+}
+
+.kai-school-back, .kai-directory {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: .25rem 0 .5rem;
+  background: var(--sidebar-surface);
+  /* Cover the menu's top padding when rows scroll behind this header. */
+  box-shadow: 0 -.5rem var(--sidebar-surface);
+}
+
+.kai-school-back, .kai-directory > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+
+.kai-school-back a, .kai-directory a, .kai-school a {
+  display: flex;
+  align-items: center;
+  gap: .625rem;
+  min-height: 2.375rem;
+  padding: 0 .65rem;
+  border-radius: .55rem;
+  color: var(--ifm-color-emphasis-900);
+  text-decoration: none;
+}
+
+.kai-school-back a {
+  font-size: .84rem;
+  font-weight: 550;
+  color: var(--ifm-color-emphasis-700);
+}
+
+.kai-school-back a::before, .kai-school a::after {
+  content: '';
+  width: .46rem;
+  height: .46rem;
+  flex: none;
+  border: solid currentColor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(-135deg);
+}
+
+.kai-school-back button, .kai-directory > div:first-child button {
+  margin-left: auto;
+  padding: .4rem;
+  border: 0;
+  border-radius: .5rem;
+  color: var(--sidebar-accent);
+  background: transparent;
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+}
+
+.kai-directory > div:first-child {
+  margin-bottom: .375rem;
+}
+
+.kai-directory a {
+  padding-right: 0;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.kai-directory a:hover, .kai-school-back button:hover, .kai-directory > div:first-child button:hover {
+  color: var(--sidebar-accent);
+  text-decoration: underline;
+}
+
+.kai-directory [role='status'] {
+  padding: .1rem .45rem;
+  border-radius: .5rem;
+  font-size: .75rem;
+  color: var(--sidebar-accent);
+  background: rgba(var(--theme-accent-rgb), .09);
+  font-variant-numeric: tabular-nums;
+}
+
+.kai-school a {
+  min-height: 2.65rem;
+  padding-right: .95rem;
+  gap: .8rem;
+  scroll-margin-top: 7rem;
+}
+
+.kai-school a::before {
+  content: '';
+  width: .5rem;
+  height: .5rem;
+  flex: none;
+  border-radius: 50%;
+  background: var(--school-color, var(--ifm-color-primary));
+}
+
+[data-theme='dark'] .kai-school a::before {
+  filter: brightness(1.55);
+}
+
+.kai-school a::after {
+  margin-left: auto;
+  transform: rotate(45deg);
+  color: var(--ifm-color-emphasis-500);
+}
+
+.kai-school a:hover, .kai-school-back a:hover, .kai-school a[aria-current] {
+  background: var(--ifm-menu-color-background-hover);
+  color: var(--sidebar-accent);
+  text-decoration: none;
+}
+
+.kai-no-school {
+  padding: 1rem .5rem;
+  text-align: center;
+  color: var(--ifm-color-emphasis-600);
+}
+
+/* Category and leaf labels share the same markup and tooltip. */
+.theme-doc-sidebar-menu .menu__link {
+  min-width: 0;
+  min-height: 2.25rem;
+  line-height: 1.45;
+  border-radius: .5rem;
+  overflow: hidden;
+  align-items: center;
+}
+
+.theme-doc-sidebar-menu .menu__link, .theme-doc-sidebar-menu .menu__caret {
+  scroll-margin-top: 4rem;
+}
+
+.theme-doc-sidebar-menu .menu__link > span[title] {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.theme-doc-sidebar-menu li > .menu__link > span[title] {
+  /* Keep the exam number together when there is room to wrap at a space. */
+  word-break: keep-all;
+  font-size: .96em;
+  font-variant-numeric: tabular-nums;
+}
+
+.theme-doc-sidebar-menu .menu__list-item-collapsible {
+  border-radius: .5rem;
+}
+
+.theme-doc-sidebar-menu .menu__list-item-collapsible > .menu__link > span[title] {
+  flex: 1;
+}
+
+.theme-doc-sidebar-menu .menu__link--sublist-caret::after {
+  margin-left: .45rem;
+}
+
+.theme-doc-sidebar-menu .menu__caret {
+  padding-inline: .5rem;
+  border-radius: .5rem;
+}
+
+.theme-doc-sidebar-menu .menu__caret::before,
+.theme-doc-sidebar-menu .menu__link--sublist-caret::after {
+  background-size: 1.55rem 1.55rem;
+  opacity: .78;
+}
+
+.theme-doc-sidebar-menu .menu__list-item:not(:first-child) {
+  margin-top: .125rem;
+}
+
+.theme-doc-sidebar-menu .menu__list {
+  margin: .15rem 0 0 .7rem;
+  border-left: 1px solid var(--ifm-color-emphasis-200);
+  padding-left: .22rem;
+}
+
+.theme-doc-sidebar-menu .menu__link--active {
+  font-weight: 650;
+}
+
+.theme-doc-sidebar-menu .menu__list .menu__link--active.menu__link--sublist:not([aria-current]) {
+  color: var(--ifm-color-emphasis-900);
+}
+
+.theme-doc-sidebar-menu .menu__link[aria-current='page']:not(.menu__link--sublist) {
+  box-shadow: inset 3px 0 var(--sidebar-accent);
+  padding-left: .68rem;
+}
+
+.theme-doc-sidebar-menu .menu__link[aria-current='page'] > span[title] {
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+}
+
+.kai-school-back + li > .menu__list-item-collapsible {
+  border-radius: .75rem;
+  background: linear-gradient(110deg, rgba(var(--theme-accent-rgb), .12), rgba(var(--theme-accent-rgb), .045));
+}
+
+.kai-school-back + li > .menu__list-item-collapsible > .menu__link {
+  min-height: 3.125rem;
+  padding-left: .8rem;
+  gap: .625rem;
+  font-size: 1.02rem;
+  font-weight: 650;
+  color: var(--sidebar-accent);
+}
+
+.kai-school-back + li > .menu__list-item-collapsible > .menu__link::before {
+  content: '';
+  flex: 0 0 1.25rem;
+  height: 1.25rem;
+  background: currentColor;
+  --campus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8l10-5 10 5v1H2zM5 12v6m5-6v6m4-6v6m5-6v6M2 21h20'/%3E%3C/svg%3E");
+  -webkit-mask: var(--campus) center / contain no-repeat;
+  mask: var(--campus) center / contain no-repeat;
+}
+
+.kai-school-back + li > .menu__list {
+  margin: .55rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Keep the school visible above long year lists, except on short displays. */
+@media (min-height: 34rem) {
+  .kai-school-back + li > .menu__list-item-collapsible {
+    position: sticky;
+    top: var(--school-toolbar-height);
+    z-index: 1;
+    background-color: var(--sidebar-surface);
+    box-shadow: 0 0 0 .45rem var(--sidebar-surface);
+  }
+
+  .theme-doc-sidebar-menu .menu__list .menu__link,
+  .theme-doc-sidebar-menu .menu__list .menu__caret {
+    scroll-margin-top: 7.5rem;
+  }
+}
+
+@media (max-width: 996px) {
+  .theme-doc-sidebar-menu {
+    --school-toolbar-height: 3.5rem;
+    --ifm-menu-link-padding-horizontal: .5rem;
+    padding-inline: 0;
+    font-size: .95rem;
+  }
+
+  .theme-doc-sidebar-menu .menu__link, .theme-doc-sidebar-menu .menu__caret,
+  .kai-school a, .kai-school-back a {
+    min-height: 2.75rem;
+  }
+
+  .theme-doc-sidebar-menu .menu__caret {
+    min-width: 2.75rem;
+    justify-content: center;
+  }
+
+  .theme-doc-sidebar-menu .menu__list {
+    margin-left: .6rem;
+    padding-left: .2rem;
+  }
+
+  .navbar-sidebar .theme-doc-sidebar-menu {
+    --sidebar-surface: var(--ifm-navbar-background-color);
+  }
+}

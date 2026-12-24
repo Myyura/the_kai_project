@@ -38,7 +38,7 @@ export function selectStyles(counts) {
     // Only compact repeated numeric layout styles emitted by KaTeX. Colors,
     // fonts, URLs and any other custom content remain inline.
     if (!/^(?:(?:height|width|top|left|bottom|right|margin-(?:left|right|top|bottom)|padding-(?:left|right|top|bottom)|vertical-align|border-bottom-width|font-size|position):[-.\da-z%]+;)+$/.test(style)) continue;
-    const token = `kms${rules.length.toString(36)}`;
+    const token = `q${rules.length.toString(36)}`;
     // A synthetic ID gives these ordinary declarations priority over KaTeX's
     // class rules, as inline styles had, without overriding !important rules.
     const rule = `:is(.katex,#kai-math-style-priority) .${token}{${style}}`;

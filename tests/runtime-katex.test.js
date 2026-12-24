@@ -39,17 +39,22 @@ const KaiMath = loadModule('src/components/KaiMath/index.js').default;
 const sharedStyles = loadModule('src/components/KaiMath/sharedStyles.generated.js').default;
 const {compactMathStyles} = loadModule('src/components/KaiMath/sharedStyles.mjs');
 const originalStyles = new Map(Object.entries(sharedStyles).map(([style, token]) => [token, style]));
+const spacingClasses = new Set([
+  'mord', 'mbin', 'mrel', 'mpunct', 'mopen', 'mclose', 'mop', 'minner', 'mtight',
+]);
 
-function restoredTree(html) {
+function restoredTree(html, {originalKaTeX = false} = {}) {
   const canonical = (node) => {
     const attrs = Object.fromEntries((node.attrs || []).map(({name, value}) => [name, value]));
     if (attrs.class) {
       attrs.class = attrs.class.split(' ').filter((token) => {
+        if (originalKaTeX) return node.nodeName !== 'span' || !spacingClasses.has(token);
         if (!originalStyles.has(token)) return true;
         assert.equal(attrs.style, undefined, 'shared and inline styles must not overlap');
         attrs.style = originalStyles.get(token);
         return false;
       }).join(' ');
+      if (!attrs.class) delete attrs.class;
     }
     return {name: node.nodeName, value: node.value, attrs: Object.entries(attrs).sort(), children: (node.childNodes || []).map(canonical)};
   };
@@ -80,6 +85,34 @@ const katexOptions = (displayMode) => ({
   displayMode,
 });
 
+test('spacing tokens and generated style names are unused by KaTeX and site CSS', () => {
+  const css = [
+    require.resolve('katex/dist/katex.min.css'),
+    path.resolve(__dirname, '../src/css/custom.css'),
+  ].map((file) => fs.readFileSync(file, 'utf8')).join('\n');
+  const selectors = new Set(Array.from(css.matchAll(/\.([a-zA-Z_][\w-]*)/g), (m) => m[1]));
+  for (const name of [...spacingClasses, ...originalStyles.keys()]) {
+    assert(!selectors.has(name), `Review the KaTeX compactor before using .${name} in CSS`);
+  }
+  const generated = fs.readFileSync(path.resolve(__dirname, '../src/css/katex-shared.generated.css'), 'utf8');
+  const rules = new Set(generated.split('\n'));
+  assert.equal(originalStyles.size, Object.keys(sharedStyles).length);
+  for (const [token, style] of originalStyles) {
+    assert.match(token, /^q[0-9a-z]+$/);
+    assert(rules.has(`:is(.katex,#kai-math-style-priority) .${token}{${style}}`));
+  }
+});
+
+test('only exact KaTeX spacing tokens are dropped from spans after layout', () => {
+  const markers = [...spacingClasses].join(' ');
+  const input = `<span class="${markers}">+</span><span class="mord mathnormal mtight" style="height:3em;">x</span>`
+    + '<span class="mord mtight" style="height:3em;">1</span><span class="mrel" style="color:red;">=</span>'
+    + '<span class="mord-other custom-mbin mspace">mord</span><mi class="mord">x</mi>';
+  const expected = '<span>+</span><span class="mathnormal q0">x</span><span class="q0">1</span>'
+    + '<span style="color:red;">=</span><span class="mord-other custom-mbin mspace">mord</span><mi class="mord">x</mi>';
+  assert.equal(compactMathStyles(input, {'height:3em;': 'q0'}), expected);
+});
+
 test('KaiMath preserves the complete KaTeX tree and styles for inline, display, CJK, and mhchem', () => {
   const examples = [
     {source: String.raw`x^2 + \sqrt{y}`, displayMode: false},
@@ -96,9 +129,9 @@ test('KaiMath preserves the complete KaTeX tree and styles for inline, display, 
       displayMode,
     }));
 
-    assert.deepEqual(restoredTree(actual), restoredTree(expected));
+    assert.deepEqual(restoredTree(actual), restoredTree(expected, {originalKaTeX: true}));
     assert.equal(actual, renderer.renderKaiMathToString(source, displayMode));
-    assert.match(actual, /kms[0-9a-z]+/);
+    assert.match(actual, /class="[^"]*\bq[0-9a-z]+\b/);
     assert.match(actual, /katex-mathml/);
     assert.match(actual, /katex-html/);
   });

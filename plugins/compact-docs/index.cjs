@@ -23,9 +23,12 @@ async function compactDocsPlugin(context, options) {
           rules: [...config.module.rules, {
             // Both renderers use the original sidebar components, including
             // their navigation, ARIA attributes and collapsed-state handling.
-            test: /[\\/]@docusaurus[\\/]theme-classic[\\/](?:lib|src)[\\/]theme[\\/]DocSidebarItem[\\/]/,
+            test: /[\\/]@docusaurus[\\/]theme-classic[\\/](?:lib|src)[\\/]theme[\\/]DocSidebarItem[\\/](?:Category|Link)[\\/]index\.[jt]sx?$/,
             resolve: {
-              alias: {'@docusaurus/theme-common$': require.resolve('./sidebarThemeCommon.js')},
+              alias: {
+                '@docusaurus/theme-common$': require.resolve('./sidebarThemeCommon.js'),
+                './styles.module.css$': require.resolve('./sidebarItemStyles.js'),
+              },
             },
           }],
         },
