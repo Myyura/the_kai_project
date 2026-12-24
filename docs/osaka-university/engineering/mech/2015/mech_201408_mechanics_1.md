@@ -24,7 +24,7 @@ tags:
 
 (3) $\theta$ が小問 (1) の条件を満足するとき、物体 B が物体 A とはじめて衝突したのは、物体 A が滑りだしてから最初に物体 A の速度が $0$ となる時刻であった。このときの $\delta$ を求めなさい。
 
-(4) 小問 (3) の $\delta$ を $\delta_0$ とする。$\theta$ が小問 (1) の条件を満足して、$\delta>\delta_0$ ときを考える。このとき、物体 A が滑りだして、速度が最初に $0$ となる位置まで滑り落ちた後、物体 A が再び斜面に沿って上向きに滑りだすための、角度 $\theta$ の条件を不等式で示しなさい。
+(4) 小問 (3) の $\delta$ を $\delta_0$ とする。$\theta$ が小問 (1) の条件を満足して、$\delta>\delta_0$ のときを考える。このとき、物体 A が滑りだして、速度が最初に $0$ となる位置まで滑り落ちた後、物体 A が再び斜面に沿って上向きに滑りだすための、角度 $\theta$ の条件を不等式で示しなさい。
 
 ![原題の図](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/osaka-university/engineering/mech/2015/mech_201408_mechanics_1_original_figure_1.png)
 
