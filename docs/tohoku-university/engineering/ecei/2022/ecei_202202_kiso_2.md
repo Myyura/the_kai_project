@@ -16,14 +16,14 @@ Fig.2 に示す回路について、以下の問に答えよ。交流電源の�
 
 (1) $T$ 形等価回路を示せ。
 
-(2) $2$ 次回路側の端子 c-d 間の短絡したとき、電流 $I_1$ に対する電流 $I_2$ 電流比 $|I_2|/|I_1|$ を $\omega,L_2,M,R_2$ で表わせ。また、$\omega = 0$ \[rad/s\] のときの $|I_2|/|I_1|$ の値を求めよ。
+(2) $2$ 次回路側の端子 c-d 間を短絡したとき、電流 $I_1$ に対する電流 $I_2$ の電流比 $|I_2|/|I_1|$ を $\omega,L_2,M,R_2$ で表わせ。また、$\omega = 0$ \[rad/s\] のときの $|I_2|/|I_1|$ の値を求めよ。
 
 (3) $2$ 次回路側の端子 c-d 間について、$Z$ を取り除いて開放したとき、電源電圧 $E$ に対する開放電圧 $V_2$ の電圧比 $|V_2|/|E|$ を求めよ。ただし、$R_1 = 10 \ [\Omega]$, $R_2 = 5\ [\Omega]$, $L_1 = 10 \ [\text{mH}]$, $L_2 = 5 \ [\text{mH}]$, $M = 5\ [\text{mH}]$, $\omega = 1000\ [\text{rad/s}]$ である。
 
 (4) 端子 a-b 間から見た入力インピーダンス $Z_{ab} = E/I_1$ を $\omega,L_1,L_2,M,R_1,R_2,Z$ で表わせ。
 
 (5) $2$ 次回路側の $Z$ が理想的なキャパシタ $C$ \[F\] であり, $1$ 次回路側の交流電源の角周波数が $\omega_0 = 1/\sqrt{L_2C}$ \[rad/s\] であるとき、
-$Z_{ab}$ を $\omega_0,L_1,M,R_1,R_2$ で表わせ。ならびに、$I_1$ と $I_2$ の位相差が $\pi/2$ \[rad/s\] であることを導け。
+$Z_{ab}$ を $\omega_0,L_1,M,R_1,R_2$ で表わせ。ならびに、$I_1$ と $I_2$ の位相差が $\pi/2$ \[rad\] であることを導け。
 
 <figure style="text-align:center;">
   <img src="https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2022/ecei_202202_kiso_2_electrical_circuit.png" width="500"/>
@@ -57,8 +57,53 @@ $Z_{ab}$ を $\omega_0,L_1,M,R_1,R_2$ で表わせ。ならびに、$I_1$ と $I
 
    用 $\omega_0,L_1,M,R_1,R_2$ 表示 $Z_{ab}$，并证明 $I_1,I_2$ 的相位差为 $\pi/2$。
 
-## **Kai** 
+## **Kai**
+
 ### (1)
+
+両電流を同名端子に流れ込む向きにとる。T 形の中央の枝には $I_1+I_2$ が流れるため、左右の直列部分からそれぞれ $j\omega M$ を引く。
+
+![T形等価回路](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2022/ecei_202202_answer.svg)
+
+### (2)
+
+二次側では $(R_2+j\omega L_2+Z)I_2=-j\omega MI_1$。$Z=0$ とすると
+
+$$
+\frac{|I_2|}{|I_1|}=\frac{\omega M}{\sqrt{R_2^2+\omega^2L_2^2}}.
+$$
+
+$\omega=0$ では $0$ である。
+
+### (3)
+
+開放時は $I_2=0$ だから、$V_2=j\omega MI_1$。よって
+
+$$
+\left|\frac{V_2}{E}\right|=\frac{\omega M}{|R_1+j\omega L_1|}=\frac5{|10+10j|}=\frac{\sqrt2}{4}.
+$$
+
+### (4)
+
+$E=(R_1+j\omega L_1)I_1+j\omega MI_2$ に (2) の式を代入すると
+
+$$
+Z_{ab}=R_1+j\omega L_1+\frac{\omega^2M^2}{R_2+j\omega L_2+Z}.
+$$
+
+### (5)
+
+$j\omega_0 L_2+1/(j\omega_0 C)=0$ となるので
+
+$$
+Z_{ab}=R_1+j\omega_0L_1+\frac{\omega_0^2M^2}{R_2},\qquad \frac{I_2}{I_1}=-j\frac{\omega_0 M}{R_2}.
+$$
+
+したがって $I_2$ は $I_1$ より $\pi/2$ 遅れる。
+
+### 中文解答
+
+#### (1)
 
 以两侧电流均流入同名端为参考，线圈的阻抗关系为
 
@@ -79,7 +124,7 @@ flowchart LR
 
 中间支路电流为 $I_1+I_2$，故左端电压为 $j\omega(L_1-M)I_1+j\omega M(I_1+I_2)$，右端同理，恰与上述阻抗矩阵一致。
 
-### (2)
+#### (2)
 并联分流：
 
 $$
@@ -94,7 +139,7 @@ $$
 \omega = 0: \frac{|I_2|}{|I_1|} = 0
 $$
 
-### (3)
+#### (3)
 
 $$
 V_2 = E \cdot \frac{j\omega M}{R_1 + j\omega L_1}
@@ -104,7 +149,7 @@ $$
 \frac{|V_2|}{|E|} = \frac{\omega M}{\sqrt{R_1^2 + \omega^2L_1^2}} = \frac{5}{10\sqrt{2}} = \frac{\sqrt{2}}{4}
 $$
 
-### (4)
+#### (4)
 
 $$
 \begin{aligned}
@@ -113,7 +158,7 @@ Z_{ab} &= R_1 + j\omega(L_1 - M) + \frac{j\omega M [j\omega(L_2 - M) + R_2 + Z]}
 \end{aligned}
 $$
 
-### (5)
+#### (5)
 
 $$
 \begin{aligned}
@@ -137,3 +182,7 @@ $$
 $$
 
 得证
+
+## **Reference**
+
+- [東北大学 入試問題（PDF 4 ページ）](https://www.ecei.tohoku.ac.jp/ecei_web/files/admission/202203kiso.pdf#page=4)

@@ -12,7 +12,7 @@ tags:
 [蛋黄猫物理 (xhs: 94162357270)](https://www.xiaohongshu.com/user/profile/67173192000000001e009fa7?xsec_token=YBaJbvO4qazzvNUB-8gkqSwFa4usRBcKTQe93j6tfxtPw=)
 
 ## **Description**
-(1) Fig.2(a) の回路において, 交流電流源の電流は $J$[A], 端子 a-b 間の電圧は $V$[V], インダクタンスは $Z_1 = 2\ \Omega,Z_2 = j2\ \Omega$ である。電流 $J$ は, 並列回路により電流 $I_1,I_2$[A] に分流される。電流 $J$ の実効値は $2$ A である。電流 $J$ をフェーザの基準とする。$I_1,I_2$ の
+(1) Fig.2(a) の回路において, 交流電流源の電流は $J$[A], 端子 a-b 間の電圧は $V$[V], インピーダンスは $Z_1 = 2\ \Omega,Z_2 = j2\ \Omega$ である。電流 $J$ は, 並列回路により電流 $I_1,I_2$[A] に分流される。電流 $J$ の実効値は $2$ A である。電流 $J$ をフェーザの基準とする。$I_1,I_2$ の
 フェーザ図を示せ。また、電圧 $V$ の実効値と位相を求めよ。ただし、$j$ は虚数単位である。
 
 (2) Fig.2(b) の回路において, 交流電流源の電流は $J$[A], 端子 a-b 間の電圧は $V$[V], 抵抗は $R[\Omega]$, インダクタンスは $L$[H], キャパシタンスは $C$[F], 交流電流源の角周波数は $\omega$ [rad/s] である。以下の問に答えよ。
@@ -25,7 +25,7 @@ tags:
 
 - (a) $\omega$ を $R,L_1,L_2,M,C$ のうち必要な変数を用いて表せ。ただし、$\omega > 0$ である。
 
-- (b) 回路の合成アドミタンス $Y(=J/V)$[S] を $R,L_1,L_2,M,\omega$ を用いて表せ。
+- (b) 回路の合成アドミタンス $Y(=J/V)$[S] を $R,L_1,M,\omega$ を用いて表せ。
 
 <figure style="text-align:center;">
   <img src="https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2024/ecei_202308_kiso_2_electrical_circuit.png" width="600"/>
@@ -50,10 +50,45 @@ tags:
    $$
 
    1. 用必要的 $R,L_1,L_2,M,C$ 表示正角频率 $\omega$；
-   2. 用 $R,L_1,L_2,M,\omega$ 表示总导纳 $Y=J/V$。
+   2. 用 $R,L_1,M,\omega$ 表示总导纳 $Y=J/V$。
 
-## **Kai** 
+## **Kai**
+
 ### (1)
+
+分流則より $I_1=JZ_2/(Z_1+Z_2)=1+j$、$I_2=J-I_1=1-j$。よって $V=Z_1I_1=2+2j$ で、実効値は $2\sqrt2\,\mathrm V$、位相は $\pi/4$。
+
+![フェーザ図](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2024/ecei_202308_phasors.svg)
+
+### (2)
+
+(a) 電圧が進むので $J/V=1/R+j(\omega C-1/(\omega L))$ の偏角は $-\pi/4$。したがって $\omega RC-R/(\omega L)=-1$。正の根をとると
+
+$$
+\omega=\sqrt{\frac1{4R^2C^2}+\frac1{LC}}-\frac1{2RC}.
+$$
+
+(b) $J/V=1/R+j\omega C+1/(R_S+j\omega L)$ の虚部を $0$ とおく。$\omega C=\omega L/(R_S^2+\omega^2L^2)$ より $R_S=\sqrt{L/C-\omega^2L^2}$。このとき $J/V=1/R+R_SC/L$ となる。
+
+### (3)
+
+(a) 両枝の電圧が等しいことと $I_2=2I_1$ より
+
+$$
+j\omega(L_1+2M)=j\omega M+2\left(j\omega L_2+\frac1{j\omega C}\right).
+$$
+
+したがって $\omega=\sqrt{2/\{C(2L_2-L_1-M)\}}$。
+
+(b) $V=j\omega(L_1+2M)I_1,\ J=3I_1+V/R$ より
+
+$$
+Y=\frac1R+\frac3{j\omega(L_1+2M)}.
+$$
+
+### 中文解答
+
+#### (1)
 
 $$
 \begin{aligned}
@@ -78,8 +113,8 @@ $$
 
 ![以 J 为基准的支路电流相量图](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2024/ecei_202308_phasors.svg)
 
-### (2)
-#### (a)
+#### (2)
+##### (a)
 
 $$
 J = V \cdot \bigg(\frac{1}{R}+ j\omega C + \frac{1}{j\omega L}\bigg)
@@ -95,7 +130,7 @@ $$
 \boxed{\omega=\frac{-1+\sqrt{1+4R^2C/L}}{2RC}=\sqrt{\frac1{4R^2C^2}+\frac1{LC}}-\frac1{2RC}}
 $$
 
-#### (b)
+##### (b)
 
 $$
 J = V \cdot \bigg(\frac{1}{R} + j\omega C + \frac{1}{j\omega L + R_S}\bigg)
@@ -121,8 +156,8 @@ $$
 Y = \frac{1}{R} + \frac{R_SC}{L}
 $$
 
-### (3)
-#### (a)
+#### (3)
+##### (a)
 Z矩阵式容易的到：
 
 $$
@@ -158,7 +193,7 @@ $$
 
 这个题用T型等效更快捷（只把两个电感T等效，再去整理四个端口对外的连接），但是要注意怎么处理T的方向（此时把上面当作T的公共端，下面当作T的顶端，注意分流体现再两个底端）
 
-#### (b)
+##### (b)
 
 利用给定条件 $I_2=2I_1$，第一线圈的端电压为
 
@@ -174,4 +209,6 @@ $$
 
 此式只含题目要求的参数，且无需除以可能为零的 $L_1-M$。
 
-[学校原题第 4 页](https://www.ecei.tohoku.ac.jp/ecei_web/files/admission/202308kiso.pdf#page=4)
+## **Reference**
+
+- [東北大学 入試問題（PDF 4 ページ）](https://www.ecei.tohoku.ac.jp/ecei_web/files/admission/202308kiso.pdf#page=4)

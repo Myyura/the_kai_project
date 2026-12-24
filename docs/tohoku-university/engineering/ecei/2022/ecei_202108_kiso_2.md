@@ -13,13 +13,13 @@ tags:
 [蛋黄猫物理 (xhs: 94162357270)](https://www.xiaohongshu.com/user/profile/67173192000000001e009fa7?xsec_token=YBaJbvO4qazzvNUB-8gkqSwFa4usRBcKTQe93j6tfxtPw=)
 
 ## **Description**
-(1) Fig.2(a) に示す回路について、以下の問に答えよ。電源電圧の実効値は $E = 100$ V, 電源の角周波数は $\omega = 100\pi$ rad/s, 回路に流れる電流は $I = |I|e^{j\theta} (-\pi/2 \leqq \theta \leqq \pi/2)$ , インダクタンスは $L = 1/(10\pi)$ H, 抵抗は $R = 8\Omega$ , キャパシタンスは $C = 1/(200\pi)$ F である。
+(1) Fig.2(a) に示す回路について、以下の問に答えよ。電源電圧の実効値は $|E| = 100$ V, 電源の角周波数は $\omega = 100\pi$ rad/s, 回路に流れる電流は $I = |I|e^{j\theta} (-\pi/2 \leqq \theta \leqq \pi/2)$ , インダクタンスは $L = 1/(10\pi)$ H, 抵抗は $R = 8\Omega$ , キャパシタンスは $C = 1/(200\pi)$ F である。
 
 - (a) 電流 $I$ について、$|I|$, $\theta$ を求めよ。
 
 - (b) 回路全体における有効電力 $P_e$ と無効電力 $P_r$ , ならびに力率 $\cos\theta$ を求めよ。
 
-- (c) 力率 $\cos\theta = 1$ とするために、Fig.2(b) に示すように。Fig.2(a) の a-b 間にキャパシタ $C_S$ を求めよ。
+- (c) 力率 $\cos\theta = 1$ とするために、Fig.2(b) に示すように、Fig.2(a) の a-b 間にキャパシタンス $C_S$ を並列に接続する。$C_S$ の値を求めよ。
 
 - (d) 問(c) において、Fig.2(b) に示す回路全体の抵抗成分で消費される電力を求めよ。また、Fig.2(b) に示す回路に流れる電流を $I_S$ とする。電圧 $E$ (基準として), ならびに問(a)で求めた電流 $I$ と $I_S$ のフェーザ図を描け。ただし、フェーザ図には、$|E|,|I|,|I_S|,\theta$ の値を明記し、電流 $I$ と $I_S$ の関係性が明確になるように記載すること。 
 
@@ -54,9 +54,34 @@ tags:
 
    当 a–b 间电势差为零时，求互感 $M$。
 
-## **Kai** 
+## **Kai**
+
 ### (1)
-#### (a)
+
+(a) $I=100/(8+10j-2j)=25(1-j)/4$ より $|I|=25\sqrt2/4\,\mathrm A,\ \theta=-\pi/4$。
+
+(b) $EI^*=625+625j$ より $P_e=625\,\mathrm W,\ P_r=625\,\mathrm{var},\ \cos\theta=1/\sqrt2$。
+
+(c) $Y=1/(8+8j)+j\omega C_S$ の虚部を消せばよい。$\omega C_S=1/16$ より $C_S=1/(1600\pi)\,\mathrm F$。
+
+(d) 元の枝の電圧は変わらないので消費電力は $625\,\mathrm W$。$I_S=I+j\omega C_SE=25/4\,\mathrm A$ は $E$ と同相になる。
+
+![フェーザ図](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2022/ecei_202108_phasors.svg)
+
+### (2)
+
+平衡時には中央の抵抗に電流が流れない。$R_1=R_2$ だから上下の枝の電流は等しい。共通のコイルを流れる電流はその 2 倍なので、上の枝の相互誘導による電圧を入れると
+
+$$
+R_3+j\omega(L_3+2M)=R_4+j\omega L_4.
+$$
+
+したがって $M=(L_4-L_3)/2=3\,\mu\mathrm H$。
+
+### 中文解答
+
+#### (1)
+##### (a)
 
 $$
 I = \frac{V}{R + j\omega L + 1/j\omega C} = \frac{100}{8 + 10j - 2j} = \frac{25}{2} \cdot \frac{1 - j}{2}
@@ -70,7 +95,7 @@ $$
 \theta = -\frac{\pi}{4}
 $$
 
-#### (b)
+##### (b)
 
 $$
 \phi = \arg(\frac{V}{I}) = \frac{\pi}{4}
@@ -88,7 +113,7 @@ $$
 \cos\phi = \frac{\sqrt{2}}{2}
 $$
 
-#### (c)
+##### (c)
 导纳为实数来推导：
 
 $$
@@ -103,7 +128,7 @@ $$
 C_S = \frac{1}{1600\pi}\ \mathrm F
 $$
 
-#### (d)
+##### (d)
 
 $$
 Y = \frac{1}{16}
@@ -119,7 +144,7 @@ $$
 
 ![功率因数补偿相量图；电压与电流分别标注尺度](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2022/ecei_202108_phasors.svg)
 
-### (2)
+#### (2)
 用T型等效的电桥平衡：
 
 $$
@@ -135,3 +160,7 @@ $$
 $$
 M = \frac{L_4 - L_3}{2} = 3\mu H
 $$
+
+## **Reference**
+
+- [東北大学 入試問題（PDF 4 ページ）](https://www.ecei.tohoku.ac.jp/ecei_web/files/admission/202108kiso.pdf#page=4)

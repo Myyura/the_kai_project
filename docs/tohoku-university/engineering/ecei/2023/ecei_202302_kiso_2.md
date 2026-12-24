@@ -15,11 +15,11 @@ tags:
 
 (1) 交流電源, 抵抗器, コイル, コンデンサを $1$ 個ずつ用いて回路を設計することを考える。ある特定の角周波数 $\omega_0$ において, $R,L,C$ の値を調整することで, 全ての回路素子に流れる電流の実効値は $4$ A, 位相は電源電圧と同相になる。$R,L,C,\omega_0$ が満たすべき条件を説明せよ。
 
-(2) $1$ 個の交流電源と, $3$ 個の回路素子を用いて回路を設計することを考える。電源から流れる出る電流 $I$ [A] は, 並列接続により電流 $I_1$ [A] と $I_2$ [A] に分流され, $I_1,I_2$ の実効値はそれぞれ $4$ A , $2\sqrt{2}$ [A] である。電源電圧 $V$ を基準として, 電流 $I_1,I_2$ の位相進みはそれぞれ $0$ , $\pi/4$ rad である。回路素子は, 抵抗器, コイル, コンデンサの中から必要なものを選択することとし, それぞれを複数個用いてもよい。
+(2) $1$ 個の交流電源と, $3$ 個の回路素子を用いて回路を設計することを考える。電源から流れ出る電流 $I$ [A] は, 並列接続により電流 $I_1$ [A] と $I_2$ [A] に分流され, $I_1,I_2$ の実効値はそれぞれ $4$ A , $2\sqrt{2}$ [A] である。電源電圧 $V$ を基準として, 電流 $I_1,I_2$ の位相進みはそれぞれ $0$ , $\pi/4$ rad である。回路素子は, 抵抗器, コイル, コンデンサの中から必要なものを選択することとし, それぞれを複数個用いてもよい。
 
-- (a) 電流 $I,I_1,I_2$ のフェーザの基準とする。
+- (a) 電流 $I,I_1,I_2$ のフェーザ図を描け。ただし、電源電圧 $V$ をフェーザの基準とする。
 
-- (b) この条件を満たす回路図を描け。ならびに, 用いて回路素子のインピーダンスの値を回路図に明記せよ。
+- (b) この条件を満たす回路図を描け。ならびに, 用いた回路素子のインピーダンスの値を回路図に明記せよ。
 
 ### 题目描述
 
@@ -31,7 +31,24 @@ tags:
    2. 画出满足条件的电路，并在图中标明各元件阻抗值。
 
 ## **Kai**
+
 ### (1)
+
+どの素子にも同じ電流を流すために、$R,L,C$ を直列につなぐ。電圧と同相になるには $\omega_0L=1/(\omega_0C)$、すなわち $\omega_0=1/\sqrt{LC}$ とすればよい。このとき $R=100/4=25\,\Omega$。
+
+### (2)
+
+(a) $V=100$ を実軸にとる。$I_1=4,\ I_2=2\sqrt2 e^{j\pi/4}=2+2j$ なので、$I=6+2j$（単位は A）。
+
+![フェーザ図](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2023/ecei_202302_phasors.svg)
+
+(b) $V/I_1=25\,\Omega$、$V/I_2=(25-25j)\,\Omega$。第 1 枝は抵抗のみ、第 2 枝は抵抗とコンデンサの直列とする。$C=1/(25\omega)$ である。
+
+![並列回路](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2023/ecei_202302_answer.svg)
+
+### 中文解答
+
+#### (1)
 $RLC$ 串联
 
 $$
@@ -46,8 +63,8 @@ $$
 \omega_0 = \frac{1}{\sqrt{LC}}
 $$
 
-### (2)
-#### (a)
+#### (2)
+##### (a)
 
 $$
 I_1 = 4
@@ -61,7 +78,7 @@ $$
 I = I_1 + I_2 = 6 + 2j
 $$
 
-#### (b)
+##### (b)
 
 $$
 Z = \frac{V}{I} = \frac{100}{6 + 2j} = \frac{50}{3 + j} = \frac{50 \cdot (3 - j)}{10} = 15 - 5j
@@ -104,3 +121,7 @@ flowchart LR
 相量为 $I_1=4\angle0^\circ$、$I_2=2\sqrt2\angle45^\circ$，总电流 $I=2\sqrt{10}\angle\arctan(1/3)$，单位均为 A。
 
 ![两支路电流相量相加](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2023/ecei_202302_phasors.svg)
+
+## **Reference**
+
+- [東北大学 入試問題（PDF 4 ページ）](https://www.ecei.tohoku.ac.jp/ecei_web/files/admission/202303kiso.pdf#page=4)

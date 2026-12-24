@@ -59,8 +59,43 @@ $$
    \int_0^\infty e^{-at}t^{n-1}\,dt=\frac{(n-1)!}{a^n}.
    $$
 
+   其中 $a$ 为实数，$n$ 为整数。
+
 ## **Kai**
+
 ### (1)
+
+図の向きでは $i=-dq/dt$ だから $Lq''+Rq'+q/C=0$。初期条件は $q(0)=CE_0,\ q'(0)=0$。
+
+### (2)
+
+$q_s=e^{st}$ を代入すると $Ls^2+Rs+1/C=0$。よって $s=(-R\pm\sqrt{R^2-4L/C})/(2L)$。
+
+### (3)
+
+$\alpha=R/(2L)$ とおく。式 (2A) を微分し、$\alpha^2=1/(LC)$ を使うと
+
+$$
+i(t)=\frac{E_0}{L}te^{-\alpha t},\qquad i'(t)=\frac{E_0}{L}(1-\alpha t)e^{-\alpha t}.
+$$
+
+電流は $0$ から増加し、$t=2L/R$ で最大値 $2E_0/(eR)$ をとり、その後は $0$ に近づく。
+
+![電流波形](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2021/ecei_202103_current.svg)
+
+### (4)
+
+ラプラス変換でも $I(s)=E_0/\{L(s+\alpha)^2\}$ である。式 (2B) に $n=3,\ a=2\alpha$ を代入すれば
+
+$$
+\begin{aligned}W&=\frac{RE_0^2}{L^2}\int_0^\infty t^2e^{-2\alpha t}\,dt\\&=\frac{RE_0^2}{L^2}\frac2{(2\alpha)^3}=\frac{2LE_0^2}{R^2}=\frac12CE_0^2.\end{aligned}
+$$
+
+これは最初にコンデンサに蓄えられていたエネルギーと等しい。
+
+### 中文解答
+
+#### (1)
 
 图示电流从电容正极板流出，因此 $i=-q'$。由 Kirchhoff 电压定律，
 
@@ -68,7 +103,7 @@ $$
 \boxed{Lq''+Rq'+\frac qC=0,\qquad q(0)=CE_0,\quad q'(0)=0}.
 $$
 
-### (2)
+#### (2)
 
 代入 $q_s=e^{st}$，得到
 
@@ -76,7 +111,7 @@ $$
 \boxed{Ls^2+Rs+\frac1C=0,\qquad s_\pm=\frac{-R\pm\sqrt{R^2-4L/C}}{2L}}.
 $$
 
-### (3)
+#### (3)
 
 令 $\alpha=R/(2L)>0$。对给定电荷求导，并利用 $R^2=4L/C$：
 
@@ -98,7 +133,7 @@ $$
 
 ![临界阻尼放电电流](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tohoku-university/engineering/ecei/2021/ecei_202103_current.svg)
 
-### (4)
+#### (4)
 
 电阻耗能为
 
@@ -113,3 +148,7 @@ W&=R\int_0^\infty i(t)^2\,dt
 $$
 
 这等于电容的初始储能；最后电容电压和电感电流均趋于零。
+
+## **Reference**
+
+- [東北大学 入試問題（PDF 4 ページ）](https://www.ecei.tohoku.ac.jp/ecei_web/files/admission/202103kiso.pdf#page=4)

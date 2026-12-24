@@ -51,15 +51,54 @@ tags:
    1. 求 $t>0$ 时的 $i(t),q(t)$；
    2. 求电容电压的最大值 $V_{\max}$，以及第一次达到最大值的时刻 $t_m$。
 
-## **Kai** 
+## **Kai**
+
 ### (1)
-#### (a)
+
+(a) 直列なので $Z_{ab}=R+j(\omega L-1/(\omega C))$。
+
+(b) $|I|=|V|/|Z_{ab}|\le |V|/R$ である。虚部が消える $\omega_0=1/\sqrt{LC}$ で等号が成り立ち、$I=V/R$ となる。したがって
+
+$$
+V_L=j\omega_0 L I=j\frac VR\sqrt{\frac LC},\qquad V_C=\frac I{j\omega_0 C}=-V_L.
+$$
+
+(c) 二次電流を同名端子に流れ込む向きにとると、$(j\omega L_2+Z_{ab})I_2=-j\omega MI_1$。よって図 (c) で $j\omega L_1$ と直列に入るインピーダンスは
+
+$$
+Z=j\omega M\frac{I_2}{I_1}=\frac{\omega^2 M^2}{j\omega L_2+Z_{ab}}.
+$$
+
+(d) このとき $Z_{ab}=0$ だから、$Z_{cd}=j\omega_0(L_1-M^2/L_2)$。これが $0$ になるのは結合係数 $k=|M|/\sqrt{L_1L_2}=1$ のときである。
+
+### (2)
+
+(a) $\omega_0=1/\sqrt{LC}$ とおく。初期値がともに $0$ なので
+
+$$
+I(s)=\frac{E/s}{sL+1/(sC)}=\frac{E/L}{s^2+\omega_0^2}.
+$$
+
+逆変換し、さらに $q(0)=0$ に注意して積分すると
+
+$$
+i(t)=\frac E{\omega_0L}\sin\omega_0t,\qquad q(t)=CE(1-\cos\omega_0t).
+$$
+
+また、$Q(s)=I(s)/s=CE(1/s-s/(s^2+\omega_0^2))$ からも同じ結果を得る。
+
+(b) $v_C=q/C$ より、$\cos\omega_0t=-1$ のとき最大となる。よって $V_{\max}=2E,\ t_m=\pi\sqrt{LC}$。
+
+### 中文解答
+
+#### (1)
+##### (a)
 
 $$
 Z = R + j\omega L + \frac{1}{j\omega C}
 $$
 
-#### (b)
+##### (b)
 
 $$
 I = \frac{V}{Z} = \frac{V}{R + j(\omega L - \frac{1}{\omega 
@@ -95,7 +134,7 @@ $$
 
 两者幅值相同、相位相反。若 $V$ 为有效值，相应时域电压的峰值还须乘 $\sqrt2$。
 
-#### (c)
+##### (c)
 
 令二次电流 $I_2$ 流入线圈同名端，二次侧外接阻抗为 $Z_L=R+j\omega L+1/(j\omega C)$。耦合线圈方程为
 
@@ -116,7 +155,7 @@ $$
 \boxed{Z=\frac{\omega^2M^2}{R+j\omega(L+L_2)+1/(j\omega C)}}.
 $$
 
-#### (d)
+##### (d)
 
 当 $R=0$、$\omega=\omega_0=1/\sqrt{LC}$ 时，二次侧外接 $L,C$ 的电抗抵消，故
 
@@ -132,8 +171,8 @@ $$
 
 这是完全耦合条件。这里计算的是输入阻抗；理想电压源驱动零阻抗时，有限电流的正弦稳态并不存在。
 
-### (2)
-#### (a)
+#### (2)
+##### (a)
 
 $$
 I(s) = \frac{E/s}{sL + 1/sC} = \frac{E}{L} \cdot \frac{1}{s^2 + \frac{1}{LC}} = \frac{E}{\omega L} \cdot \frac{\omega}{s^2 + \omega^2}
@@ -177,7 +216,7 @@ $$
 Q(t) = \frac{E}{\omega^2L} \cdot (1 - \cos \omega t)
 $$
 
-#### (b)
+##### (b)
 电压：
 
 $$
@@ -195,3 +234,7 @@ $$
 $$
 t_m = \frac{\pi}{\omega} = \pi\sqrt{LC}
 $$
+
+## **Reference**
+
+- [東北大学 入試問題（PDF 6 ページ）](https://www.ecei.tohoku.ac.jp/ecei_web/files/admission/202408_kisosenmon.pdf#page=6)
