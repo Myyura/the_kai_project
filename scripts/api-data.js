@@ -4,6 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const matter = require('gray-matter');
+const {fencedLineMap, listMarkdownFiles} = require('./markdown-utils');
 const { resolveDocumentTags } = require('./tag-taxonomy');
 const {loadDocumentIdentityOverrides, resolveDocumentUuid} = require('./document-identities');
 
@@ -35,19 +36,6 @@ function readCategory(dirPath) {
   const value = readJsonFile(path.join(dirPath, '_category_.json')) || {};
   CATEGORY_CACHE.set(key, value);
   return value;
-}
-
-function listMarkdownFiles(dirPath, includeIntro) {
-  const files = [];
-  for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
-    const fullPath = path.join(dirPath, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...listMarkdownFiles(fullPath, includeIntro));
-    } else if (entry.isFile() && /\.mdx?$/.test(entry.name) && (includeIntro || entry.name !== 'intro.mdx')) {
-      files.push(fullPath);
-    }
-  }
-  return files.sort((a, b) => normalizePath(a).localeCompare(normalizePath(b)));
 }
 
 function isAsciiLetter(character) {
@@ -112,13 +100,10 @@ function normalizeHeading(value) {
     .replace(/[\s_-]+/g, '');
 }
 
-function getTitle(markdown, fallback) {
-  const match = markdown.match(/^#\s+(.+?)\s*$/m);
-  return stripMarkdownDecorations(match?.[1] || fallback || '');
-}
-
-function extractSectionRanges(markdown) {
+function scanDocument(markdown) {
   const lines = markdown.split(/\r?\n/);
+  const inFence = fencedLineMap(lines);
+  let title;
   const ranges = {
     authorMarkdown: [],
     descriptionMarkdown: [],
@@ -132,11 +117,12 @@ function extractSectionRanges(markdown) {
     if (active && start !== null) ranges[active].push([start, end]);
     start = null;
   };
-  for (const line of lines) {
+  for (const [index, line] of lines.entries()) {
     const lineStart = offset;
     offset += line.length;
     offset += markdown.slice(offset, offset + 2) === '\r\n' ? 2 : 1;
-    const heading = line.match(/^##\s+(.+?)\s*$/);
+    if (!inFence[index] && !title) title = line.match(/^#\s+(.+?)\s*$/)?.[1];
+    const heading = !inFence[index] && line.match(/^##\s+(.+?)\s*$/);
     if (heading) {
       flush();
       const normalized = normalizeHeading(heading[1]);
@@ -162,11 +148,11 @@ function extractSectionRanges(markdown) {
     }
   }
   flush();
-  return ranges;
+  return {title, ranges};
 }
 
-function extractSections(markdown) {
-  return Object.fromEntries(Object.entries(extractSectionRanges(markdown)).map(([key, ranges]) => [
+function extractSections(markdown, sectionRanges) {
+  return Object.fromEntries(Object.entries(sectionRanges).map(([key, ranges]) => [
     key,
     ranges.map(([start, end]) => markdown.slice(start, end).replace(/\r\n/g, '\n')).join('\n').trim(),
   ]));
@@ -227,9 +213,10 @@ function buildExamDocument(filePath, {includeFrontmatter = false} = {}) {
   const relativePath = normalizePath(path.relative(DOCS_DIR, filePath));
   const pathMeta = buildPathMetadata(relativePath);
   const fullMarkdown = String(parsed.content || '').trim();
-  const sections = extractSections(fullMarkdown);
+  const {title: heading, ranges} = scanDocument(fullMarkdown);
+  const sections = extractSections(fullMarkdown, ranges);
   const sidebarLabel = parsed.data?.sidebar_label ? String(parsed.data.sidebar_label).trim() : null;
-  const title = getTitle(fullMarkdown, sidebarLabel || pathMeta.fileSlug);
+  const title = stripMarkdownDecorations(heading || sidebarLabel || pathMeta.fileSlug);
   const contentHash = crypto.createHash('sha256').update(raw).digest('hex');
   const tags = parseTags(parsed.data?.tags);
   const resolvedTags = resolveDocumentTags(tags, {
@@ -269,7 +256,8 @@ function buildExamDocument(filePath, {includeFrontmatter = false} = {}) {
 }
 
 function buildApiData({includeIntro = false, includeFrontmatter = false} = {}) {
-  const files = listMarkdownFiles(DOCS_DIR, includeIntro);
+  const files = listMarkdownFiles(DOCS_DIR, {includeIntro})
+    .sort((a, b) => normalizePath(a).localeCompare(normalizePath(b)));
   const documents = files.map(filePath => buildExamDocument(filePath, {includeFrontmatter}));
   const issues = validateApiData(documents);
 
@@ -326,7 +314,7 @@ function toPublishedDocument(doc) {
     contentHash: doc.content_hash,
     // UTF-16 offsets refer to the exact fullMarkdown string. Multiple ranges
     // preserve repeated section headings without storing their text twice.
-    sectionRanges: extractSectionRanges(doc.full_markdown),
+    sectionRanges: scanDocument(doc.full_markdown).ranges,
     fullMarkdown: doc.full_markdown,
   };
 }

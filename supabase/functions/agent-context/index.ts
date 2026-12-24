@@ -1,4 +1,5 @@
-import {getApiPath, getBearerToken, parsePositiveInt, readJsonBody} from '../_shared/http.ts';
+import {readActivity, readStudyItems, summarizeActivity} from './study.ts';
+import {getApiPath, getBearerToken, readJsonBody} from '../_shared/http.ts';
 import {getSupabase} from '../_shared/supabase.ts';
 import {
   defaultCorsHeaders,
@@ -215,52 +216,15 @@ async function handleStudySummary(ctx: AgentContext) {
   const canReadProgress = hasScope(ctx, 'context:progress');
   const canReadNotes = hasScope(ctx, 'context:notes');
 
-  const [progressResult, notesResult] = await Promise.all([
-    canReadProgress ? supabase
-      .from('user_progress_items')
-      .select('status,tags,client_updated_at,updated_at')
-      .eq('user_id', ctx.userId)
-      .is('deleted_at', null)
-      .limit(1000) : Promise.resolve({ data: [], error: null }),
-    canReadNotes ? supabase
-      .from('user_note_items')
-      .select('doc_id,client_updated_at,updated_at')
-      .eq('user_id', ctx.userId)
-      .is('deleted_at', null)
-      .limit(1000) : Promise.resolve({ data: [], error: null }),
+  const [progressRows, noteRows] = await Promise.all([
+    canReadProgress
+      ? readActivity(supabase, ctx.userId, 'user_progress_items')
+      : [],
+    canReadNotes
+      ? readActivity(supabase, ctx.userId, 'user_note_items')
+      : [],
   ]);
-
-  if (progressResult.error) throw progressResult.error;
-  if (notesResult.error) throw notesResult.error;
-
-  const progressRows = progressResult.data || [];
-  const noteRows = notesResult.data || [];
-  const tagCounts = new Map<string, number>();
-  let completed = 0;
-  let reviewing = 0;
-  let latestActivityMs = 0;
-
-  for (const row of progressRows) {
-    if (row.status === 'completed') completed += 1;
-    if (row.status === 'reviewing') reviewing += 1;
-    const updatedMs = Math.max(Number(row.client_updated_at || 0), new Date(row.updated_at || 0).getTime() || 0);
-    latestActivityMs = Math.max(latestActivityMs, updatedMs);
-    for (const tag of Array.isArray(row.tags) ? row.tags : []) {
-      if (typeof tag === 'string' && tag.trim()) {
-        tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
-      }
-    }
-  }
-
-  for (const row of noteRows) {
-    const updatedMs = Math.max(Number(row.client_updated_at || 0), new Date(row.updated_at || 0).getTime() || 0);
-    latestActivityMs = Math.max(latestActivityMs, updatedMs);
-  }
-
-  const topTags = Array.from(tagCounts.entries())
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 20)
-    .map(([tag, count]) => ({ tag, count }));
+  const {completed, reviewing, topTags, latestActivityAt} = summarizeActivity(progressRows, noteRows);
 
   return jsonResponse({
     progress: {
@@ -274,7 +238,7 @@ async function handleStudySummary(ctx: AgentContext) {
       authorized: canReadNotes,
       total: noteRows.length,
     },
-    latestActivityAt: latestActivityMs ? new Date(latestActivityMs).toISOString() : null,
+    latestActivityAt,
   });
 }
 
@@ -285,27 +249,10 @@ async function handleProgress(req: Request, ctx: AgentContext) {
 
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase Edge Function is not configured.');
-  const url = new URL(req.url);
-  const limit = parsePositiveInt(url.searchParams.get('limit'), 50, 100);
-
-  let query = supabase
-    .from('user_progress_items')
-    .select('document_uuid,doc_id,status,title,permalink,tags,review_count,client_updated_at,updated_at')
-    .eq('user_id', ctx.userId)
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
-    .limit(limit);
-
-  const docId = url.searchParams.get('docId');
-  if (docId) query = query.eq('doc_id', docId);
-  const updatedAfter = url.searchParams.get('updatedAfter');
-  if (updatedAfter) query = query.gte('updated_at', updatedAfter);
-
-  const { data, error } = await query;
-  if (error) throw error;
+  const items = await readStudyItems(supabase, ctx.userId, 'user_progress_items', new URL(req.url).searchParams);
 
   return jsonResponse({
-    items: (data || []).map((row) => ({
+    items: items.map((row) => ({
       documentUuid: row.document_uuid,
       docId: row.doc_id,
       status: row.status,
@@ -326,27 +273,10 @@ async function handleNotes(req: Request, ctx: AgentContext) {
 
   const supabase = getSupabase();
   if (!supabase) throw new Error('Supabase Edge Function is not configured.');
-  const url = new URL(req.url);
-  const limit = parsePositiveInt(url.searchParams.get('limit'), 25, 50);
-
-  let query = supabase
-    .from('user_note_items')
-    .select('document_uuid,doc_id,content,version,client_updated_at,updated_at')
-    .eq('user_id', ctx.userId)
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: false })
-    .limit(limit);
-
-  const docId = url.searchParams.get('docId');
-  if (docId) query = query.eq('doc_id', docId);
-  const updatedAfter = url.searchParams.get('updatedAfter');
-  if (updatedAfter) query = query.gte('updated_at', updatedAfter);
-
-  const { data, error } = await query;
-  if (error) throw error;
+  const items = await readStudyItems(supabase, ctx.userId, 'user_note_items', new URL(req.url).searchParams);
 
   return jsonResponse({
-    items: (data || []).map((row) => ({
+    items: items.map((row) => ({
       documentUuid: row.document_uuid,
       docId: row.doc_id,
       version: row.version,

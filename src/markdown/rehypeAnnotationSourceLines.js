@@ -1,3 +1,5 @@
+import {hasClass, isMathPre} from './hast.js';
+
 const ANNOTATABLE_TAGS = new Set([
   'p',
   'li',
@@ -6,13 +8,6 @@ const ANNOTATABLE_TAGS = new Set([
   'table',
   'figure',
 ]);
-
-const hasClass = (node, className) => {
-  const value = node?.properties?.className;
-  return Array.isArray(value)
-    ? value.includes(className)
-    : typeof value === 'string' && value.split(/\s+/).includes(className);
-};
 
 const shouldAnnotate = (node) => (
   node?.type === 'element'
@@ -23,61 +18,30 @@ const shouldAnnotate = (node) => (
   )
 );
 
-const isDisplayMathSource = (node) => (
-  node?.type === 'element'
-  && node.tagName === 'pre'
-  && !node.properties?.['data-kai-math-source']
-  && Array.isArray(node.children)
-  && node.children.some((child) => (
-    child?.type === 'element'
-    && child.tagName === 'code'
-    && hasClass(child, 'math-display')
-  ))
-);
-
 /**
- * data-kl marks blocks that accept notes. To restore a highlight, the client
- * matches the selected text and uses this source line to resolve duplicates.
+ * Attach a source line to each annotatable block. A formula's <pre> will be
+ * replaced, so put its line on a persistent parent rather than on the code.
  */
 export default function rehypeAnnotationSourceLines() {
-  return (tree) => {
-    const visit = (node, parent = null, index = -1) => {
-      if (!node || typeof node !== 'object') return;
-
-      if (isDisplayMathSource(node) && parent && index >= 0) {
-        const line = Number(node.position?.start?.line);
-        node.properties = {
-          ...(node.properties || {}),
-          'data-kai-math-source': 'true',
-        };
-        const wrapper = {
-          type: 'element',
-          tagName: 'div',
-          properties: Number.isFinite(line) && line > 0 ? {
-            'data-kl': String(line),
-          } : {},
-          children: [node],
-          position: node.position,
-        };
-        parent.children[index] = wrapper;
-        node = wrapper;
-      }
-
-      if (shouldAnnotate(node)) {
-        const line = Number(node.position?.start?.line);
-        if (Number.isFinite(line) && line > 0) {
-          node.properties = {
-            ...(node.properties || {}),
-            'data-kl': String(line),
+  return function visit(node) {
+    if (!Array.isArray(node?.children)) return;
+    node.children.forEach((child, index) => {
+      if (shouldAnnotate(child)) {
+        const line = Number(child.position?.start?.line);
+        const marker = Number.isFinite(line) && line > 0 ? {'data-kl': String(line)} : {};
+        if (isMathPre(child)) {
+          node.children[index] = {
+            type: 'element',
+            tagName: 'div',
+            properties: marker,
+            children: [child],
+            position: child.position,
           };
+          return;
         }
+        child.properties = {...child.properties, ...marker};
       }
-
-      if (Array.isArray(node.children)) {
-        node.children.forEach((child, childIndex) => visit(child, node, childIndex));
-      }
-    };
-
-    visit(tree);
+      visit(child);
+    });
   };
 }

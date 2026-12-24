@@ -35,25 +35,9 @@ import {
   updateProblemSetItemAnnotation,
 } from '@site/src/services/problemSetService';
 import {PROBLEM_SET_KIND} from '@site/src/services/problemSetTypes';
+import {problemSetName, problemSetPath, withSetContext} from '../problemSetDisplay';
 import {getDocumentTitle} from '@site/src/services/documentMetadata';
 import styles from './styles.module.css';
-
-const setName = (problemSet, t) => {
-  if (problemSet.kind === PROBLEM_SET_KIND.LATER) return t.later;
-  if (problemSet.kind === PROBLEM_SET_KIND.MISTAKES) return t.mistakes;
-  return problemSet.title || t.untitled;
-};
-
-const withSetContext = (permalink, setId) => {
-  try {
-    const url = new URL(permalink, window.location.origin);
-    url.searchParams.set('set', setId);
-    return `${url.pathname}${url.search}${url.hash}`;
-  } catch {
-    const separator = String(permalink).includes('?') ? '&' : '?';
-    return `${permalink}${separator}set=${encodeURIComponent(setId)}`;
-  }
-};
 
 function EmptyState({t}) {
   return (
@@ -79,7 +63,7 @@ function ProblemSetList() {
 
   const createSet = async (event) => {
     event.preventDefault();
-    if (!title.trim()) return;
+    if (creating || !title.trim()) return;
     setCreating(true);
     setMessage('');
     try {
@@ -87,7 +71,7 @@ function ProblemSetList() {
       setTitle('');
       setDescription('');
       setMessage(t.created);
-    } catch (createError) {
+    } catch {
       setMessage(t.saveFailed);
     } finally {
       setCreating(false);
@@ -98,7 +82,7 @@ function ProblemSetList() {
     setMessage('');
     try {
       await archiveMyProblemSet(problemSet.id, !problemSet.archivedAt);
-    } catch (archiveError) {
+    } catch {
       setMessage(t.saveFailed);
     }
   };
@@ -121,7 +105,7 @@ function ProblemSetList() {
         </div>
       </header>
 
-      {importing && <ImportPanel initialCode={initialCode} onClose={() => setImporting(false)} onImported={(id) => history.push(`/me?tab=sets&setId=${encodeURIComponent(id)}`)} />}
+      {importing && <ImportPanel initialCode={initialCode} onClose={() => setImporting(false)} onImported={(id) => history.push(problemSetPath(id))} />}
 
       <form className={styles.createPanel} onSubmit={createSet}>
         <div>
@@ -129,6 +113,7 @@ function ProblemSetList() {
           <input
             id="problem-set-title"
             value={title}
+            disabled={creating}
             maxLength={80}
             onChange={(event) => setTitle(event.target.value)}
             placeholder={t.titlePlaceholder}
@@ -139,6 +124,7 @@ function ProblemSetList() {
           <input
             id="problem-set-description"
             value={description}
+            disabled={creating}
             maxLength={2000}
             onChange={(event) => setDescription(event.target.value)}
             placeholder={t.descriptionPlaceholder}
@@ -163,9 +149,9 @@ function ProblemSetList() {
             const percentage = total ? Math.round((problemSet.completedCount / total) * 100) : 0;
             return (
               <article key={problemSet.id} className={`${styles.setCard} ${problemSet.kind !== PROBLEM_SET_KIND.CUSTOM ? styles.systemCard : ''}`}>
-                <Link to={`/me?tab=sets&setId=${encodeURIComponent(problemSet.id)}`} className={styles.cardLink}>
+                <Link to={problemSetPath(problemSet.id)} className={styles.cardLink}>
                   <div className={styles.cardHeading}>
-                    <h3>{setName(problemSet, t)}</h3>
+                    <h3>{problemSetName(problemSet, t)}</h3>
                     {problemSet.kind !== PROBLEM_SET_KIND.CUSTOM && <span>{t.systemSet}</span>}
                   </div>
                   <p>{problemSet.description || t.defaultDescriptions[problemSet.kind] || t.noDescription}</p>
@@ -192,7 +178,7 @@ function ProblemSetList() {
           <h3>{t.archived}</h3>
           {archivedSets.map((problemSet) => (
             <div key={problemSet.id} className={styles.archivedRow}>
-              <span>{setName(problemSet, t)} · {t.problemCount(problemSet.itemCount)}</span>
+              <span>{problemSetName(problemSet, t)} · {t.problemCount(problemSet.itemCount)}</span>
               <button type="button" onClick={() => toggleArchive(problemSet)}>{t.restore}</button>
             </div>
           ))}
@@ -204,33 +190,49 @@ function ProblemSetList() {
 
 function ProblemSetDetail({setId}) {
   const t = useUiText('problemSets');
-  const {problemSet, loading, error, refresh} = useProblemSet(setId);
+  const {problemSet: loadedSet, loading, error, refresh} = useProblemSet(setId);
   const {sets} = useProblemSets();
   const [query, setQuery] = React.useState('');
   const [status, setStatus] = React.useState('all');
   const [selected, setSelected] = React.useState([]);
   const [targetSetId, setTargetSetId] = React.useState('');
   const [editingSet, setEditingSet] = React.useState(false);
-  const [title, setTitle] = React.useState('');
-  const [description, setDescription] = React.useState('');
+  const [title, setTitle] = React.useState(null);
+  const [description, setDescription] = React.useState(null);
+  const [savedDetails, setSavedDetails] = React.useState(null);
   const [annotationDrafts, setAnnotationDrafts] = React.useState({});
   const [message, setMessage] = React.useState('');
   const [sharing, setSharing] = React.useState(false);
   const [mutating, setMutating] = React.useState(false);
   const actionRef = React.useRef(false);
-  const busy = mutating || loading;
+  const busy = mutating || loading || Boolean(error);
 
+  // A successful write starts a separate refresh. Keep its text visible until
+  // that read confirms it, even if the read fails or another edit starts.
   React.useEffect(() => {
-    setTitle(problemSet?.title || '');
-    setDescription(problemSet?.description || '');
-    setAnnotationDrafts(Object.fromEntries((problemSet?.items || []).map((item) => [item.id, item.annotation])));
-  }, [problemSet]);
+    if (!loadedSet || busy) return;
+    setSavedDetails((saved) => saved && saved.title === loadedSet.title
+      && saved.description === loadedSet.description ? null : saved);
+    setAnnotationDrafts((drafts) => {
+      let next = drafts;
+      for (const {id, annotation} of loadedSet.items) {
+        if (!drafts[id]?.saved || drafts[id].text !== annotation) continue;
+        if (next === drafts) next = {...drafts};
+        delete next[id];
+      }
+      return next;
+    });
+  }, [loadedSet, busy]);
 
-  if (loading && !problemSet) return <div className={styles.loadingState}><FaRedo className={styles.spin} /> {t.loading}</div>;
-  if (error && !problemSet) {
-    return <button type="button" className={styles.errorState} onClick={refresh}><FaExclamationTriangle /> {t.loadFailed}</button>;
-  }
-  if (!problemSet) return null;
+  const retry = error && (
+    <button type="button" className={styles.errorState} onClick={refresh}>
+      <FaExclamationTriangle /> {t.loadFailed} <FaRedo /> {t.refresh}
+    </button>
+  );
+  if (loading && !loadedSet) return <div className={styles.loadingState}><FaRedo className={styles.spin} /> {t.loading}</div>;
+  if (!loadedSet) return retry;
+
+  const problemSet = savedDetails ? {...loadedSet, ...savedDetails} : loadedSet;
 
   const isCustom = problemSet.kind === PROBLEM_SET_KIND.CUSTOM;
   const isArchived = Boolean(problemSet.archivedAt);
@@ -238,10 +240,11 @@ function ProblemSetDetail({setId}) {
     ...item,
     title: getDocumentTitle(item.docId, item.title),
   }));
+  const term = query.trim().toLowerCase();
   const filtered = items.filter((item) => {
-    const matchesText = !query.trim()
-      || item.title.toLowerCase().includes(query.trim().toLowerCase())
-      || item.docId.toLowerCase().includes(query.trim().toLowerCase());
+    const matchesText = !term
+      || item.title.toLowerCase().includes(term)
+      || item.docId.toLowerCase().includes(term);
     return matchesText && (status === 'all' || item.progressStatus === status);
   });
   const unfinishedItem = items.find((item) => item.contentAvailable && item.progressStatus !== 'completed');
@@ -258,7 +261,7 @@ function ProblemSetDetail({setId}) {
       await action();
       setSelected([]);
       setMessage(successText);
-    } catch (actionError) {
+    } catch {
       setMessage(t.saveFailed);
     } finally {
       actionRef.current = false;
@@ -267,8 +270,24 @@ function ProblemSetDetail({setId}) {
   };
 
   const saveSet = () => runAction(async () => {
-    await updateMyProblemSet(setId, {title, description});
+    const details = {
+      title: (title ?? problemSet.title ?? '').trim(),
+      description: description ?? problemSet.description,
+    };
+    await updateMyProblemSet(setId, details);
+    setSavedDetails(details);
+    setTitle(null);
+    setDescription(null);
     setEditingSet(false);
+  });
+
+  const saveAnnotation = (item) => runAction(async () => {
+    const draft = annotationDrafts[item.id];
+    await updateProblemSetItemAnnotation(setId, item.id, draft?.text ?? item.annotation);
+    setAnnotationDrafts((current) => {
+      if (!draft || current[item.id] !== draft) return current;
+      return {...current, [item.id]: {...draft, saved: true}};
+    });
   });
 
   const moveItem = (itemId, direction) => {
@@ -302,7 +321,7 @@ function ProblemSetDetail({setId}) {
       <header className={styles.detailHeader}>
         <div>
           <div className={styles.detailTitleRow}>
-            <h2>{setName(problemSet, t)}</h2>
+            <h2>{problemSetName(problemSet, t)}</h2>
             {!isCustom && <span>{t.systemSet}</span>}
           </div>
           <p>{problemSet.description || t.defaultDescriptions[problemSet.kind] || t.noDescription}</p>
@@ -325,8 +344,8 @@ function ProblemSetDetail({setId}) {
 
       {editingSet && isCustom && (
         <div className={styles.editSetPanel}>
-          <input value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
-          <textarea value={description} maxLength={2000} rows={3} onChange={(event) => setDescription(event.target.value)} />
+          <input value={title ?? problemSet.title ?? ''} disabled={busy} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
+          <textarea value={description ?? problemSet.description} disabled={busy} maxLength={2000} rows={3} onChange={(event) => setDescription(event.target.value)} />
           <div>
             <button type="button" disabled={busy} onClick={saveSet}><FaSave /> {t.save}</button>
             <button type="button" disabled={busy} onClick={() => runAction(() => archiveMyProblemSet(setId, true), t.archivedOk)}>
@@ -345,6 +364,7 @@ function ProblemSetDetail({setId}) {
       )}
 
       {message && <p className={styles.message} role="status">{message}</p>}
+      {retry}
 
       {isArchived && <div className={styles.archivedNotice}>
         <p>{t.restoreBeforeEditing}</p>
@@ -380,7 +400,7 @@ function ProblemSetDetail({setId}) {
           <strong>{t.selected(selected.length)}</strong>
           <select value={targetSetId} onChange={(event) => setTargetSetId(event.target.value)}>
             <option value="">{t.chooseTarget}</option>
-            {targets.map((item) => <option key={item.id} value={item.id}>{setName(item, t)}</option>)}
+            {targets.map((item) => <option key={item.id} value={item.id}>{problemSetName(item, t)}</option>)}
           </select>
           <button type="button" disabled={busy || !targetSetId} onClick={() => transfer(false)}>{t.move}</button>
           <button type="button" disabled={busy || !targetSetId} onClick={() => transfer(true)}><FaClone /> {t.copy}</button>
@@ -400,7 +420,7 @@ function ProblemSetDetail({setId}) {
                   {item.contentAvailable
                     ? <Link to={withSetContext(item.permalink, setId)}>{item.title}</Link>
                     : <strong>{item.title}</strong>}
-                  <span className={`${styles.statusBadge} ${styles[`status_${item.progressStatus}`]}`}>{t.statusLabels[item.progressStatus]}</span>
+                  <span className={`${styles.statusBadge} ${styles[`status_${item.progressStatus}`] || ''}`}>{t.statusLabels[item.progressStatus]}</span>
                   {!item.contentAvailable && <span className={styles.unavailable}>{t.unavailable}</span>}
                 </div>
                 <small>{item.docId}</small>
@@ -408,13 +428,11 @@ function ProblemSetDetail({setId}) {
                   <textarea
                     rows={2}
                     maxLength={1000}
-                    value={annotationDrafts[item.id] || ''}
+                    value={annotationDrafts[item.id]?.text ?? item.annotation}
                     placeholder={t.annotationPlaceholder}
-                    onChange={(event) => setAnnotationDrafts((current) => ({...current, [item.id]: event.target.value}))}
+                    onChange={({target: {value}}) => setAnnotationDrafts((current) => ({...current, [item.id]: {text: value}}))}
                   />
-                  <button type="button" disabled={busy} onClick={() => runAction(
-                    () => updateProblemSetItemAnnotation(setId, item.id, annotationDrafts[item.id] || ''),
-                  )}><FaSave /> {t.saveAnnotation}</button>
+                  <button type="button" disabled={busy} onClick={() => saveAnnotation(item)}><FaSave /> {t.saveAnnotation}</button>
                 </div>
               </div>
               <div className={styles.itemActions}>

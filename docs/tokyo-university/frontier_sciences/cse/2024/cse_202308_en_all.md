@@ -37,7 +37,14 @@ tags:
 ---
 
 # 東京大学 新領域創成科学研究科 複雑理工学専攻 2023年8月実施 専門基礎科目
-## Slot 1: 1.1 Calculus (40 minutes)
+
+## **Author**
+
+uyuyuyuyuyuy（英文原題の収録）
+
+## **Description**
+
+### Slot 1: 1.1 Calculus (40 minutes)
 
 Answer the following questions. All constants and variables are real numbers. All functions are real functions. e is the base of the natural logarithm. The first and second derivatives of a function g(x) are represented by  $\frac{dg(x)}{dx} = g'(x)$  and  $\frac{d^2g(x)}{dx^2} = g''(x)$ , respectively.
 
@@ -66,7 +73,7 @@ Omit the derivations and write only the answers.
 - (4) Express  $H_{n+1}(x)$  in terms of x, n,  $H_n(x)$ , and  $H_{n-1}(x)$  for $n \ge 1$.
 - (5) Calculate  $\int_{-\infty}^{\infty} x H_m(x) H_n(x) e^{-x^2} dx$  for  $n \ge 1$ .
 
-#### Slot 2: 2.1 Linear algebra (40 minutes)
+### Slot 2: 2.1 Linear algebra (40 minutes)
 
 For a real column vector  $\boldsymbol{a}$ , let  $\|\boldsymbol{a}\| = \sqrt{\boldsymbol{a}^{\top} \boldsymbol{a}}$ , where  $\top$  indicates the transpose. I is an identity matrix.
 
@@ -102,7 +109,7 @@ Let  $\boldsymbol{x}$  and  $\boldsymbol{y}$  be two-dimensional real column vec
 - (2) Under the constraint of  $\|\boldsymbol{x}\| = 1$ , obtain the maximum of  $\|A\boldsymbol{x}\|^2$ .
 - (3) Under the constraints of  $||A\boldsymbol{x}|| = 1$  and  $||B\boldsymbol{y}|| = 1$ , obtain the maximum of  $(A\boldsymbol{x})^{\top}(B\boldsymbol{y})$ .
 
-## Slot 2: 2.2 Mechanics (40 minutes)
+### Slot 2: 2.2 Mechanics (40 minutes)
 
 Answer the following questions. Let the gravitational acceleration be g > 0 except for Question 1.
 
@@ -122,7 +129,7 @@ Answer the following questions. Let the gravitational acceleration be g > 0 exce
 
 ![](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tokyo-university/frontier_sciences/cse/2024/tokyo-cse-202308-ladder.svg)
 
-## Slot 3: 3.1 Mathematical analysis (40 minutes)
+### Slot 3: 3.1 Mathematical analysis (40 minutes)
 
 Let n and m be non-negative integers, a be a positive real number, and t and  $\tau$  be real numbers. The Laplace transform of a real function f(t) is defined as
 
@@ -174,7 +181,7 @@ $$
 (m = 0, 1, 2, 3, \dots).
 $$
 
-## Slot 3: 3.2 Probability and Statistics (40 minutes)
+### Slot 3: 3.2 Probability and Statistics (40 minutes)
 
 - (Q.1) Let X be a random variable obeying the normal distribution of mean 0 and variance 1. Also, let the conditional probability density function  $f_{Y|X}(y|x)$  of a random variable Y given X = x be the normal distribution of mean ax and variance  $\sigma^2$ , where a is a real number. Answer the following questions. Omit the derivations and write only the answers.
   - (1) Obtain the joint probability density function  $f_{X,Y}(x,y)$  of X and Y.
@@ -188,7 +195,7 @@ $$
 - (4) Obtain the probability density function  $f_S(s)$  of a random variable  $S = \sum_{i=1}^n (X_i)^2$  by assuming that  $f_S(s)$  is the Gamma distribution  $g_{k,\beta}(s) = \frac{\beta^k}{\Gamma(k)} s^{k-1} \mathrm{e}^{-\beta s} \ (s \ge 0)$  and finding the positive constants k and  $\beta$ .
 - (5) Let  $W_1, W_2, \ldots, W_n$  be a random sample from the normal distribution of mean  $\mu$  and variance  $\sigma^2$ . Explain the method to calculate 95% confidence interval of the variance  $\sigma^2$  from the sample  $(W_1, W_2, \ldots, W_n)$  when the mean  $\mu$  is known.
 
-# Slot 3: 3.3 Electromagnetism (40 minutes)
+### Slot 3: 3.3 Electromagnetism (40 minutes)
 
 Answer the following questions.
 

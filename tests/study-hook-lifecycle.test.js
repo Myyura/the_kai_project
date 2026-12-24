@@ -71,6 +71,88 @@ test('a previous document read cannot replace the current document progress', as
   runtime.unmount();
 });
 
+test('switching accounts hides loaded records immediately, even if the new request fails', async () => {
+  let offline = false;
+  const read = async () => {
+    if (offline) throw new Error('offline');
+    return [{id: 'private', status: 'completed', content: 'private notes'}];
+  };
+  const {runtime, setAuth} = fixture({
+    '../services/studyDataService': {fetchAllNotes: read, fetchAllProgress: read},
+    '../services/problemSetService': {fetchMyProblemSets: read, fetchMyProblemSet: async () => (await read())[0]},
+  });
+  const {useAllProgress} = runtime.load('src/hooks/useProgress.js');
+  const {useAllNotes} = runtime.load('src/hooks/useNotes.js');
+  const {useProblemSet, useProblemSets} = runtime.load('src/hooks/useProblemSets.js');
+  runtime.mount(() => [useAllNotes(), useAllProgress(), useProblemSets(), useProblemSet('first')]);
+  await runtime.flush();
+  const data = () => runtime.current.map((record) => record.entries || record.sets || record.problemSet);
+  assert.ok(data().every((value) => (value[0] || value).id === 'private'));
+  offline = true;
+  setAuth({user: {id: 'b'}});
+  runtime.render();
+  assert.deepEqual(data(), [[], [], [], null]);
+  assert.ok(runtime.current.every((record) => record.loading && !record.error));
+  await runtime.flush();
+  assert.deepEqual(data(), [[], [], [], null]);
+  assert.ok(runtime.current.every((record) => !record.loading && record.error?.message === 'offline'));
+  setAuth({isLoggedIn: false, user: null});
+  runtime.render();
+  assert.ok(runtime.current.every((record) => !record.loading && !record.error));
+  runtime.unmount();
+});
+
+test('changing sets clears the old detail and ignores stale refresh callbacks and unrelated events', async () => {
+  const calls = [];
+  const {runtime, window} = fixture({'../services/problemSetService': {
+    fetchMyProblemSet: async (id) => {calls.push(id); return {id};},
+  }});
+  const {useProblemSet} = runtime.load('src/hooks/useProblemSets.js');
+  const {PROBLEM_SETS_UPDATED_EVENT} = runtime.load('src/services/studyEvents.js');
+  let id = 'first';
+  runtime.mount(() => useProblemSet(id));
+  await runtime.flush();
+  const refreshOld = runtime.current.refresh;
+  id = 'second';
+  runtime.render();
+  assert.equal(runtime.current.problemSet, null);
+  await refreshOld();
+  const emit = (detail) => window.dispatchEvent(new CustomEvent(PROBLEM_SETS_UPDATED_EVENT, {detail}));
+  emit({setId: 'first'});
+  emit({setId: 'second', userId: 'other-account'});
+  await runtime.flush();
+  assert.equal(runtime.current.problemSet.id, 'second');
+  assert.deepEqual(calls, ['first', 'second']);
+  emit({setId: 'first', targetSetId: 'second'});
+  await runtime.flush();
+  assert.deepEqual(calls, ['first', 'second', 'second']);
+  runtime.unmount();
+});
+
+test('clearing progress invalidates outstanding reads without starting a redundant query', async () => {
+  const pending = deferred();
+  let reads = 0;
+  const {runtime, window} = fixture({'../services/studyDataService': {
+    fetchAllProgress: async () => ++reads === 1 ? [{status: 'completed'}] : pending.promise,
+    clearMyProgress: async (userId) => window.dispatchEvent(new CustomEvent('kai_progress_updated', {
+      detail: {userId, clearAll: true},
+    })),
+  }});
+  const {useAllProgress} = runtime.load('src/hooks/useProgress.js');
+  runtime.mount(useAllProgress);
+  await runtime.flush();
+  assert.equal(runtime.current.stats.total, 1);
+  void runtime.current.refresh();
+  await runtime.flush();
+  await runtime.current.clearAll();
+  pending.resolve([{status: 'reviewing'}]);
+  await runtime.flush();
+  assert.equal(runtime.current.stats.total, 0);
+  assert.equal(runtime.current.loading, false);
+  assert.equal(reads, 2);
+  runtime.unmount();
+});
+
 test('a note read begun before typing cannot overwrite the pending draft', async () => {
   const read = deferred();
   const write = deferred();

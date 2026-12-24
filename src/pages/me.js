@@ -647,7 +647,7 @@ function PersonalCenterDashboard({ user }) {
     setClearError(false);
     try {
       await clearAll();
-    } catch (error) {
+    } catch {
       setClearError(true);
     } finally {
       setClearing(false);
@@ -792,7 +792,7 @@ function MePageInner() {
     return (
       <div className={styles.page}>
         <PersonalCenterHeader activeTab="contribute" />
-        <ContributeContent />
+        <ContributeContent key={user?.id} />
       </div>
     );
   }
@@ -811,7 +811,7 @@ function MePageInner() {
       return (
         <div className={styles.page}>
           <PersonalCenterHeader activeTab="developer-api" />
-          <DeveloperApiContent />
+          <DeveloperApiContent key={user?.id} />
         </div>
       );
     }
@@ -822,12 +822,12 @@ function MePageInner() {
           <div className={styles.page}>
             <PersonalCenterHeader activeTab="ai-tutor" />
           </div>
-          <AgentTutorContent />
+          <AgentTutorContent key={user?.id} />
         </>
       );
     }
 
-    return <PersonalCenterDashboard user={user} />;
+    return <PersonalCenterDashboard key={user?.id} user={user} />;
   }
 
   return (

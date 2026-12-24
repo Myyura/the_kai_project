@@ -36,8 +36,7 @@ const sourceHostRules = [
   { source: 'Mathlog', hosts: ['mathlog.info'] },
 ];
 
-function detectSource(url) {
-  const host = safeHostname(url).toLowerCase();
+function detectSource(host) {
   if (!host) return 'Other';
   const rule = sourceHostRules.find((item) => (
     item.hosts.some((allowedHost) => isAllowedHost(host, allowedHost))
@@ -45,9 +44,12 @@ function detectSource(url) {
   return rule?.source || 'Web';
 }
 
+function prepareResource(item, category) {
+  const host = safeHostname(item.url);
+  return {...item, category, host, source: detectSource(host.toLowerCase())};
+}
+
 const ResourceCard = React.memo(function ResourceCard({ resource, pageCopy }) {
-  const host = safeHostname(resource.url);
-  const source = detectSource(resource.url);
   const CategoryIcon = resource.category === 'career' ? FaBriefcase : FaBookOpen;
 
   return (
@@ -59,12 +61,12 @@ const ResourceCard = React.memo(function ResourceCard({ resource, pageCopy }) {
     >
       <div className={styles.resourceCardTop}>
         <span className={styles.resourceIcon} aria-hidden="true"><CategoryIcon /></span>
-        <span className={styles.sourceTag}>{source}</span>
+        <span className={styles.sourceTag}>{resource.source}</span>
       </div>
       <h3>{resource.name}</h3>
       <p>{resource.desc || pageCopy.noDescription}</p>
       <div className={styles.resourceCardFooter}>
-        <span>{host}</span>
+        <span>{resource.host}</span>
         <FaExternalLinkAlt aria-hidden="true" />
       </div>
     </a>
@@ -79,8 +81,8 @@ export default function Links() {
   const [searchText, setSearchText] = useState('');
 
   const resources = useMemo(() => [
-    ...linkContent.links.map((item) => ({ ...item, category: 'study' })),
-    ...linkContent.jobLinks.map((item) => ({ ...item, category: 'career' })),
+    ...linkContent.links.map((item) => prepareResource(item, 'study')),
+    ...linkContent.jobLinks.map((item) => prepareResource(item, 'career')),
   ], [linkContent]);
 
   const filteredResources = useMemo(() => {
@@ -88,7 +90,7 @@ export default function Links() {
     return resources.filter((resource) => {
       if (activeCategory !== 'all' && resource.category !== activeCategory) return false;
       if (!query) return true;
-      return [resource.name, resource.desc, safeHostname(resource.url), detectSource(resource.url)]
+      return [resource.name, resource.desc, resource.host, resource.source]
         .some((value) => String(value || '').toLocaleLowerCase().includes(query));
     });
   }, [activeCategory, resources, searchText]);

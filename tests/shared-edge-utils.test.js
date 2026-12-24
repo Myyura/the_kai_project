@@ -146,3 +146,51 @@ test('JWT keys are reused across requests while rotation and failed imports take
   await signJwt(payload, first.private);
   assert.equal(imports, before + 1, 'the oldest key is evicted after the bounded cache fills');
 });
+
+test('agent summary counts each tag once per document and reads past 1,000 rows', async () => {
+  const {readActivity, summarizeActivity} = createSourceLoader()('supabase/functions/agent-context/study.ts');
+  const records = Array.from({length: 1001}, (_, i) => ({
+    status: i < 1000 ? 'completed' : 'reviewing',
+    tags: ['math', 'math', '', null],
+    client_updated_at: i === 0 ? 'bad clock' : 100,
+    updated_at: '2025-01-02T00:00:00Z',
+  }));
+  const pages = [];
+  const db = {
+    from(table) {assert.equal(table, 'user_progress_items'); return this;},
+    select(columns) {assert.equal(columns, 'status,tags,client_updated_at,updated_at'); return this;},
+    eq(key, value) {assert.deepEqual([key, value], ['user_id', 'reader']); return this;},
+    is(key, value) {assert.deepEqual([key, value], ['deleted_at', null]); return this;},
+    order(key) {assert.equal(key, 'document_uuid'); return this;},
+    range(start, end) {pages.push(start); return {data: records.slice(start, end + 1)};},
+  };
+  const rows = await readActivity(db, 'reader', 'user_progress_items');
+  assert.deepEqual(pages, [0, 500, 1000]);
+  const summary = summarizeActivity(rows, [{updated_at: '2025-02-05T00:00:00Z', client_updated_at: 1e20}]);
+  assert.deepEqual(summary, {
+    completed: 1000, reviewing: 1,
+    topTags: [{tag: 'math', count: 1001}],
+    latestActivityAt: '2025-02-05T00:00:00.000Z',
+  });
+});
+
+test('agent notes enforce account, filters, stable ordering and positive limits', async () => {
+  const {readStudyItems} = createSourceLoader()('supabase/functions/agent-context/study.ts');
+  const calls = [];
+  const db = {data: [{doc_id: 'example'}]};
+  for (const name of ['from', 'select', 'is', 'eq', 'gte', 'order', 'limit']) {
+    db[name] = (...args) => {calls.push([name, ...args]); return db;};
+  }
+  const params = new URLSearchParams({docId: 'example', limit: '100', updatedAfter: '2025-01-01'});
+  assert.deepEqual(await readStudyItems(db, 'reader', 'user_note_items', params), db.data);
+  assert.deepEqual(calls, [
+    ['from', 'user_note_items'],
+    ['select', 'document_uuid,doc_id,content,version,client_updated_at,updated_at'],
+    ['eq', 'user_id', 'reader'], ['is', 'deleted_at', null],
+    ['order', 'updated_at', {ascending: false}], ['order', 'document_uuid', {ascending: true}],
+    ['limit', 50], ['eq', 'doc_id', 'example'], ['gte', 'updated_at', '2025-01-01'],
+  ]);
+  db.error = new Error('failed to load notes');
+  await assert.rejects(readStudyItems(db, 'reader', 'user_note_items', new URLSearchParams('limit=0.5')), db.error);
+  assert.deepEqual(calls.at(-1), ['limit', 25]);
+});

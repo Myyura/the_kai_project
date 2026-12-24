@@ -5,6 +5,7 @@
 // See: https://docusaurus.io/docs/api/docusaurus-config
 
 import {themes as prismThemes} from 'prism-react-renderer';
+import katex from 'katex';
 import {recoveryAsset, mathStyleAsset, sharedBrowserAssetsPlugin} from './scripts/shared-browser-assets.js';
 import {LOW_MEMORY_ENV, PAGES_BUILD_ENV, PAGES_BUILD_PROFILE, MAX_OLD_SPACE_MB, PAGES_MAX_OLD_SPACE_MB} from './scripts/build-profiles.js';
 import remarkMath from 'remark-math';
@@ -170,7 +171,7 @@ const config = {
 
   stylesheets: [
     {
-      href: 'https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex.min.css',
+      href: `https://cdn.jsdelivr.net/npm/katex@${katex.version}/dist/katex.min.css`,
       type: 'text/css',
       crossorigin: 'anonymous',
     },

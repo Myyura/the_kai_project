@@ -9,16 +9,10 @@ import {
   withCors,
 } from './http.ts';
 import { hmacSha256Hex, sha256Hex } from '../_shared/crypto.ts';
-import {
-  buildCorrectionDiff,
-  type CorrectionChange,
-} from './diff.ts';
-import {
-  normalizeAdmissionDataRequest,
-  type AdmissionDataSubmission,
-} from './admission.ts';
-import { buildIssueBody, stableStringify } from './issue.ts';
-import {normalizeExperienceRequest, type ExperienceSubmission} from './experience.ts';
+import {buildCorrectionDiff} from './diff.ts';
+import {normalizeAdmissionDataRequest} from './admission.ts';
+import {buildIssueBody, stableStringify, type SubmissionPayload} from './issue.ts';
+import {normalizeExperienceRequest} from './experience.ts';
 import {submissionDatabaseErrorResponse} from './database-errors.ts';
 
 const CONTENT_BOT_TOKEN = Deno.env.get('CONTENT_BOT_TOKEN') || '';
@@ -44,43 +38,7 @@ const SUBMISSION_LABELS = [
   { name: 'submission:conflict', color: 'b91c1c', description: '投稿基准版本或目标路径与当前仓库冲突' },
 ];
 
-type SubmissionType = 'new_solution' | 'correction' | 'admission_data' | 'experience';
-
-type SubmissionPayload = {
-  version: 3;
-  submissionId: string;
-  submissionType: SubmissionType;
-  createdAt: string;
-  publicAuthor: string;
-  cla: {
-    acceptedAt: string;
-    statement: string;
-  };
-  document: {
-    title: string;
-    sidebarLabel: string;
-    universityId: string;
-    departmentId: string;
-    programId: string;
-    year: number | null;
-    fileSlug: string;
-    tags: string[];
-    targetDocId: string;
-    targetTitle: string;
-  };
-  content: {
-    descriptionMarkdown: string;
-    kaiMarkdown: string;
-  };
-  correction: null | {
-    sourcePath: string;
-    baseBlobSha: string;
-    changes: CorrectionChange[];
-    conflict: boolean;
-  };
-  admissionData: AdmissionDataSubmission | null;
-  experience?: ExperienceSubmission;
-};
+type SubmissionType = SubmissionPayload['submissionType'];
 
 function cleanText(value: unknown, maxLength = MAX_TEXT_LENGTH) {
   return typeof value === 'string' ? value.trim().slice(0, maxLength) : '';

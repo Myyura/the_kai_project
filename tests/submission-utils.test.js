@@ -2,13 +2,10 @@ const assert = require('node:assert/strict');
 const childProcess = require('node:child_process');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
-const {createRequire} = require('node:module');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const babel = require('@babel/core');
-const transformModules = require('@babel/plugin-transform-modules-commonjs');
-const transformTypescript = require('@babel/plugin-transform-typescript');
+const createSourceLoader = require('./helpers/load-source.cjs');
 const {
   applyLineChanges,
   buildPullRequestBody,
@@ -19,19 +16,7 @@ const {
   writeSubmissionToRepo,
 } = require('../scripts/submission-utils');
 
-function loadTypeScriptModule(relativePath) {
-  const filename = path.resolve(__dirname, '..', relativePath);
-  const source = fs.readFileSync(filename, 'utf8');
-  const transformed = babel.transformSync(source, {
-    filename,
-    plugins: [transformTypescript, transformModules],
-  }).code;
-  const loaded = { exports: {} };
-  Function('module', 'exports', 'require', transformed)(loaded, loaded.exports, createRequire(filename));
-  return loaded.exports;
-}
-
-const { buildIssueBody } = loadTypeScriptModule('supabase/functions/content-submissions/issue.ts');
+const {buildIssueBody} = createSourceLoader()('supabase/functions/content-submissions/issue.ts');
 
 function correctionPayload(content, overrides = {}) {
   return {

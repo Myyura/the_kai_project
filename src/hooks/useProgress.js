@@ -1,6 +1,7 @@
 import {addStudyEventListener, PROGRESS_UPDATED_EVENT} from '../services/studyEvents';
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useAuth} from './useAuth';
+import {useStudyQuery} from './useStudyQuery';
 
 export const STATUS = {
   NOT_STARTED: 'not_started',
@@ -54,20 +55,20 @@ export function useDocProgress(docId, title, permalink, tags) {
     const isCurrent = () => currentScopeRef.current === scope && requestRef.current === requestId;
     try {
       const {fetchDocProgress} = await import('../services/studyDataService');
-      const value = await fetchDocProgress(docId);
+      const value = await fetchDocProgress(docId, user?.id);
       if (isCurrent()) setEntry(value);
       return value;
     } catch {
       return null;
     }
-  }, [docId, isLoggedIn, scope]);
+  }, [docId, isLoggedIn, scope, user?.id]);
 
   useEffect(() => {
     void refresh();
     const removeListener = addStudyEventListener(PROGRESS_UPDATED_EVENT, (event) => {
       if (event.detail?.userId && event.detail.userId !== user?.id) return;
       if (event.detail?.docId && event.detail.docId !== docId) return;
-      if (event.detail?.docId === docId) {
+      if (event.detail?.clearAll || event.detail?.docId === docId) {
         requestRef.current += 1;
         setEntry(event.detail.value || null);
       } else void refresh();
@@ -144,45 +145,16 @@ export function useDocProgress(docId, title, permalink, tags) {
   ];
 }
 
+const loadProgress = async (_id, userId) => {
+  const {fetchAllProgress} = await import('../services/studyDataService');
+  return fetchAllProgress(userId);
+};
+
 export function useAllProgress() {
-  const {isLoggedIn, user} = useAuth();
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(Boolean(isLoggedIn));
-  const [error, setError] = useState(null);
-  const requestRef = useRef(0);
-
-  const refresh = useCallback(async () => {
-    if (!isLoggedIn) {
-      requestRef.current += 1;
-      setEntries([]);
-      setLoading(false);
-      return [];
-    }
-    const requestId = ++requestRef.current;
-    setLoading(true);
-    try {
-      const {fetchAllProgress} = await import('../services/studyDataService');
-      const values = await fetchAllProgress();
-      if (requestRef.current === requestId) {
-        setEntries(values);
-        setError(null);
-      }
-      return values;
-    } catch (nextError) {
-      if (requestRef.current === requestId) setError(nextError);
-      return [];
-    } finally {
-      if (requestRef.current === requestId) setLoading(false);
-    }
-  }, [isLoggedIn, user?.id]);
-
-  useEffect(() => {
-    void refresh();
-    const removeListener = addStudyEventListener(PROGRESS_UPDATED_EVENT, (event) => {
-      if (!event.detail?.userId || event.detail.userId === user?.id) void refresh();
-    });
-    return () => {requestRef.current += 1; removeListener();};
-  }, [refresh, user?.id]);
+  const {user} = useAuth();
+  const {value: entries, ...state} = useStudyQuery({
+    load: loadProgress, eventName: PROGRESS_UPDATED_EVENT,
+  });
 
   const stats = useMemo(() => entries.reduce((result, item) => {
     if (item.status === STATUS.COMPLETED) result.completed += 1;
@@ -192,11 +164,10 @@ export function useAllProgress() {
   }, {completed: 0, reviewing: 0, total: 0}), [entries]);
 
   const clearAll = useCallback(async () => {
-    const requestId = requestRef.current;
+    if (!user?.id) return;
     const {clearMyProgress} = await import('../services/studyDataService');
-    await clearMyProgress(user?.id || '');
-    if (requestRef.current === requestId) setEntries([]);
+    await clearMyProgress(user.id);
   }, [user?.id]);
 
-  return {entries, stats, clearAll, loading, error, refresh};
+  return {entries, stats, clearAll, ...state};
 }

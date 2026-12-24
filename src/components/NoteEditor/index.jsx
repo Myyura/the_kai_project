@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from '@docusaurus/Link';
 import {
   FaPen, FaEye, FaChevronDown, FaChevronUp,
@@ -8,8 +8,7 @@ import { useDocNotes } from '@site/src/hooks/useNotes';
 import { useAuth } from '@site/src/hooks/useAuth';
 import { useCurrentLanguage } from '@site/src/context/LanguageContext';
 import {useUiText} from '@site/src/i18n/useUiText';
-import useDocumentColorMode from '@site/src/components/Chemistry/useDocumentColorMode';
-import { markdownToHtml, renderMathInContainer, renderSmilesInContainer } from './markdownRenderer';
+import MarkdownPreview from './MarkdownPreview';
 import {
   parseNoteDocument,
   stripAnnotationMetadata,
@@ -69,17 +68,16 @@ function NoteGate({ t, type = 'login' }) {
 // ─── 主组件 ──────────────────────────────────────────────────
 function NoteEditorContent({ docId }) {
   const { content, updatedAt, patchNote, saving, error } = useDocNotes(docId);
-  const parsedContent = parseNoteDocument(content);
-  const [text, setText] = useState(parsedContent.freeContent);
+  const freeContent = useMemo(() => parseNoteDocument(content).freeContent, [content]);
+  const [text, setText] = useState(freeContent);
   const [mode, setMode] = useState('edit');
-  const [expanded, setExpanded] = useState(false);
+  const [openOverride, setOpenOverride] = useState(null);
+  const expanded = openOverride ?? Boolean(content);
   const lang = useCurrentLanguage();
-  const colorMode = useDocumentColorMode();
   const t = useUiText('noteEditor');
   const [saveFlash, setSaveFlash] = useState(false);
 
   const textareaRef = useRef(null);
-  const previewRef = useRef(null);
   const saveSchedulerRef = useRef(null);
   const saveFreeContentRef = useRef(null);
   const saveFlashTimerRef = useRef(null);
@@ -87,8 +85,8 @@ function NoteEditorContent({ docId }) {
   // 外部数据同步（其他标签页修改等）
   useEffect(() => {
     if (saveSchedulerRef.current?.hasPending()) return;
-    setText(parseNoteDocument(content).freeContent);
-  }, [content]);
+    setText(freeContent);
+  }, [freeContent]);
 
   const saveFreeContent = useCallback((nextFreeContent) => {
     patchNote((latestContent) => updateFreeNoteContent(latestContent, nextFreeContent));
@@ -112,14 +110,10 @@ function NoteEditorContent({ docId }) {
   }
 
   const updateTextAndScheduleSave = useCallback((nextText) => {
+    setOpenOverride(true);
     setText(nextText);
     saveSchedulerRef.current.schedule(nextText);
   }, []);
-
-  // 有内容时自动展开
-  useEffect(() => {
-    if (content) setExpanded(true);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 卸载时刷新未保存的内容
   useEffect(() => {
@@ -137,19 +131,6 @@ function NoteEditorContent({ docId }) {
     },
     [updateTextAndScheduleSave]
   );
-
-  // ─── 预览渲染 ────────────────────────────────────────────
-  useEffect(() => {
-    if (mode === 'preview' && previewRef.current) {
-      const html = markdownToHtml(text);
-      const container = previewRef.current;
-      container.innerHTML = html;
-      void Promise.all([
-        renderMathInContainer(container),
-        renderSmilesInContainer(container, colorMode),
-      ]);
-    }
-  }, [colorMode, mode, text]);
 
   // ─── 工具栏插入 ──────────────────────────────────────────
   const handleToolbar = useCallback(
@@ -211,7 +192,7 @@ function NoteEditorContent({ docId }) {
   );
 
   const hasContent = text.trim().length > 0;
-  const totalCharCount = stripAnnotationMetadata(content).length;
+  const totalCharCount = useMemo(() => stripAnnotationMetadata(content).length, [content]);
   const hasAnyContent = totalCharCount > 0;
 
   return (
@@ -219,7 +200,7 @@ function NoteEditorContent({ docId }) {
       {/* 折叠/展开头部 */}
       <button
         className={styles.noteToggle}
-        onClick={() => setExpanded(!expanded)}
+        onClick={() => setOpenOverride(!expanded)}
         aria-expanded={expanded}
       >
         <span className={styles.noteToggleLeft}>
@@ -280,11 +261,11 @@ function NoteEditorContent({ docId }) {
               rows={10}
               spellCheck={false}
             />
+          ) : hasContent ? (
+            <MarkdownPreview markdown={text} className={styles.notePreview} />
           ) : (
-            <div ref={previewRef} className={styles.notePreview}>
-              {!hasContent && (
-                <span className={styles.emptyPreview}>{t.empty}</span>
-              )}
+            <div className={styles.notePreview}>
+              <span className={styles.emptyPreview}>{t.empty}</span>
             </div>
           )}
 

@@ -3,6 +3,8 @@ import {resolveCurrentDocId, resolveDocumentUuid} from './documentIdentity';
 import {emitStudyEvent, PROGRESS_UPDATED_EVENT, NOTES_UPDATED_EVENT} from './studyEvents';
 
 const PAGE_SIZE = 500;
+const PROGRESS_COLUMNS = 'doc_id,document_uuid,status,title,permalink,tags,review_count,updated_at';
+const NOTE_COLUMNS = 'doc_id,document_uuid,content,version,updated_at';
 
 const requireClient = () => {
   const client = getSupabaseClient();
@@ -10,10 +12,11 @@ const requireClient = () => {
   return client;
 };
 
-const requireUserId = async (client) => {
+const requireUserId = async (client, expectedUserId, changedMessage = '账号已切换，请重新操作。') => {
   const {data, error} = await client.auth.getSession();
   const userId = data?.session?.user?.id;
   if (error || !userId) throw new Error('请先登录。');
+  if (expectedUserId && userId !== expectedUserId) throw new Error(changedMessage);
   return userId;
 };
 
@@ -41,16 +44,29 @@ const normalizeNote = (row) => row ? ({
   updatedAt: toTimestamp(row.updated_at),
 }) : null;
 
-async function fetchAllRows(table, columns) {
+// Keep every page scoped to the account that started this read. The active
+// Supabase session can change between requests or while resolving an ID.
+async function activeRows(table, columns, expectedUserId) {
   const client = requireClient();
-  await requireUserId(client);
+  const userId = await requireUserId(client, expectedUserId);
+  return () => client.from(table).select(columns).eq('user_id', userId).is('deleted_at', null);
+}
+
+async function fetchDocRow(table, columns, docId, expectedUserId) {
+  const select = await activeRows(table, columns, expectedUserId);
+  const documentUuid = await resolveDocumentUuid(docId);
+  const {data, error} = await select().eq('document_uuid', documentUuid).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function fetchAllRows(table, columns, expectedUserId) {
+  const select = await activeRows(table, columns, expectedUserId);
   const rows = [];
   for (let from = 0; ; from += PAGE_SIZE) {
-    const {data, error} = await client
-      .from(table)
-      .select(columns)
-      .is('deleted_at', null)
+    const {data, error} = await select()
       .order('updated_at', {ascending: false})
+      .order('document_uuid', {ascending: true})
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     rows.push(...(data || []));
@@ -59,34 +75,18 @@ async function fetchAllRows(table, columns) {
   return rows;
 }
 
-export async function fetchDocProgress(docId) {
-  const client = requireClient();
-  await requireUserId(client);
-  const documentUuid = await resolveDocumentUuid(docId);
-  const {data, error} = await client
-    .from('user_progress_items')
-    .select('doc_id,document_uuid,status,title,permalink,tags,review_count,updated_at')
-    .is('deleted_at', null)
-    .eq('document_uuid', documentUuid)
-    .maybeSingle();
-  if (error) throw error;
-  return normalizeProgress(data);
+export async function fetchDocProgress(docId, expectedUserId) {
+  return normalizeProgress(await fetchDocRow('user_progress_items', PROGRESS_COLUMNS, docId, expectedUserId));
 }
 
-export async function fetchAllProgress() {
-  const rows = await fetchAllRows(
-    'user_progress_items',
-    'doc_id,document_uuid,status,title,permalink,tags,review_count,updated_at',
-  );
+export async function fetchAllProgress(expectedUserId) {
+  const rows = await fetchAllRows('user_progress_items', PROGRESS_COLUMNS, expectedUserId);
   return rows.map(normalizeProgress).filter(Boolean);
 }
 
 export async function saveDocProgress({docId, status, title, permalink, tags, reviewCount, eventType, expectedUserId = ''}) {
   const client = requireClient();
-  const userId = await requireUserId(client);
-  if (expectedUserId && userId !== expectedUserId) {
-    throw new Error('账号已切换，请重新保存进度。');
-  }
+  const userId = await requireUserId(client, expectedUserId, '账号已切换，请重新保存进度。');
   const now = Date.now();
   const documentUuid = await resolveDocumentUuid(docId);
   const payload = {
@@ -104,21 +104,20 @@ export async function saveDocProgress({docId, status, title, permalink, tags, re
   const {data, error} = await client
     .from('user_progress_items')
     .upsert(payload, {onConflict: 'user_id,document_uuid'})
-    .select('doc_id,document_uuid,status,title,permalink,tags,review_count,updated_at')
+    .select(PROGRESS_COLUMNS)
     .single();
   if (error) throw error;
 
-  if (eventType) {
-    const eventId = typeof crypto !== 'undefined' && crypto.randomUUID
-      ? crypto.randomUUID()
-      : null;
-    if (eventId) {
+  if (eventType && globalThis.crypto?.randomUUID) {
+    try {
       const {error: eventError} = await client.rpc('record_practice_events', {
-        p_events: [{id: eventId, docId, eventType, occurredAt: now}],
+        p_events: [{id: globalThis.crypto.randomUUID(), docId, eventType, occurredAt: now}],
       });
+      if (eventError) throw eventError;
+    } catch (eventError) {
       // The progress row is the primary user record. A secondary leaderboard
       // event must never make a successful progress write look like it failed.
-      if (eventError) console.warn('Failed to record practice event', eventError);
+      console.warn('Failed to record practice event', eventError);
     }
   }
 
@@ -129,10 +128,7 @@ export async function saveDocProgress({docId, status, title, permalink, tags, re
 
 export async function deleteDocProgress(docId, expectedUserId = '') {
   const client = requireClient();
-  const userId = await requireUserId(client);
-  if (expectedUserId && userId !== expectedUserId) {
-    throw new Error('账号已切换，请重新操作。');
-  }
+  const userId = await requireUserId(client, expectedUserId);
   const documentUuid = await resolveDocumentUuid(docId);
   const {error} = await client
     .from('user_progress_items')
@@ -145,43 +141,24 @@ export async function deleteDocProgress(docId, expectedUserId = '') {
 
 export async function clearMyProgress(expectedUserId = '') {
   const client = requireClient();
-  const userId = await requireUserId(client);
-  if (expectedUserId && userId !== expectedUserId) {
-    throw new Error('账号已切换，请重新操作。');
-  }
+  const userId = await requireUserId(client, expectedUserId);
   const {error} = await client.from('user_progress_items').delete().eq('user_id', userId);
   if (error) throw error;
   emitStudyEvent(PROGRESS_UPDATED_EVENT, {userId, clearAll: true});
 }
 
-export async function fetchDocNote(docId) {
-  const client = requireClient();
-  await requireUserId(client);
-  const documentUuid = await resolveDocumentUuid(docId);
-  const {data, error} = await client
-    .from('user_note_items')
-    .select('doc_id,document_uuid,content,version,updated_at')
-    .is('deleted_at', null)
-    .eq('document_uuid', documentUuid)
-    .maybeSingle();
-  if (error) throw error;
-  return normalizeNote(data);
+export async function fetchDocNote(docId, expectedUserId) {
+  return normalizeNote(await fetchDocRow('user_note_items', NOTE_COLUMNS, docId, expectedUserId));
 }
 
-export async function fetchAllNotes() {
-  const rows = await fetchAllRows(
-    'user_note_items',
-    'doc_id,document_uuid,content,version,updated_at',
-  );
+export async function fetchAllNotes(expectedUserId) {
+  const rows = await fetchAllRows('user_note_items', NOTE_COLUMNS, expectedUserId);
   return rows.map(normalizeNote).filter(Boolean);
 }
 
 export async function saveDocNote(docId, content, expectedUserId = '') {
   const client = requireClient();
-  const userId = await requireUserId(client);
-  if (expectedUserId && userId !== expectedUserId) {
-    throw new Error('账号已切换，请重新保存笔记。');
-  }
+  const userId = await requireUserId(client, expectedUserId, '账号已切换，请重新保存笔记。');
   const normalized = String(content || '');
   const documentUuid = await resolveDocumentUuid(docId);
   if (!normalized.trim()) {
@@ -206,7 +183,7 @@ export async function saveDocNote(docId, content, expectedUserId = '') {
   const {data, error} = await client
     .from('user_note_items')
     .upsert(payload, {onConflict: 'user_id,document_uuid'})
-    .select('doc_id,document_uuid,content,version,updated_at')
+    .select(NOTE_COLUMNS)
     .single();
   if (error) throw error;
   const value = normalizeNote(data);

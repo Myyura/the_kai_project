@@ -1,9 +1,11 @@
+import {base64UrlEncode} from '../_shared/crypto.ts';
+import type {CorrectionChange} from './diff.ts';
 import type { AdmissionDataSubmission } from './admission.ts';
 import type {ExperienceSubmission} from './experience.ts';
 import {formatBackground} from './background.mjs';
 
-type IssueSubmissionPayload = {
-  version: number;
+export type SubmissionPayload = {
+  version: 3;
   submissionId: string;
   submissionType: 'new_solution' | 'correction' | 'admission_data' | 'experience';
   createdAt: string;
@@ -31,22 +33,12 @@ type IssueSubmissionPayload = {
   correction: null | {
     sourcePath: string;
     baseBlobSha: string;
-    changes: unknown[];
+    changes: CorrectionChange[];
     conflict: boolean;
   };
   admissionData: AdmissionDataSubmission | null;
   experience?: ExperienceSubmission;
 };
-
-function base64Url(input: string) {
-  const bytes = new TextEncoder().encode(input);
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/g, '');
-}
 
 export function stableStringify(value: unknown): string {
   if (Array.isArray(value)) {
@@ -92,7 +84,7 @@ function admissionValue(value: number | null, suffix = '') {
 }
 
 function admissionIssueBody(
-  payload: IssueSubmissionPayload,
+  payload: SubmissionPayload,
   signedMarkers: string,
 ) {
   const admission = payload.admissionData;
@@ -166,7 +158,7 @@ ${notesFence}
 `;
 }
 
-function payloadForIssue(payload: IssueSubmissionPayload) {
+function payloadForIssue(payload: SubmissionPayload) {
   if (payload.submissionType === 'experience' && payload.experience?.kind === 'internal') {
     return {...payload, experience: {...payload.experience, markdown: ''}};
   }
@@ -181,7 +173,7 @@ function payloadForIssue(payload: IssueSubmissionPayload) {
 }
 
 export function buildIssueBody(
-  payload: IssueSubmissionPayload,
+  payload: SubmissionPayload,
   signature: string,
   correctionDiff = '',
 ) {
@@ -194,7 +186,7 @@ export function buildIssueBody(
       payload.document.year ? String(payload.document.year) : '',
     ].filter(Boolean).join(' / ')
     : payload.document.targetDocId;
-  const encodedPayload = base64Url(stableStringify(payloadForIssue(payload)));
+  const encodedPayload = base64UrlEncode(stableStringify(payloadForIssue(payload)));
   const signedMarkers = `<!-- kai-submission-payload:${encodedPayload} -->
 <!-- kai-submission-signature:${signature} -->`;
 

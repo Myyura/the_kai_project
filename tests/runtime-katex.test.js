@@ -2,37 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const babel = require('@babel/core');
-const transformModules = require('@babel/plugin-transform-modules-commonjs');
+const loadModule = require('./helpers/load-source.cjs')();
 const React = require('react');
 const {renderToStaticMarkup} = require('react-dom/server');
 const katex = require('katex');
 const {parseFragment} = require('parse5');
 require('katex/contrib/mhchem');
-
-function loadModule(relativePath) {
-  const filename = path.resolve(__dirname, '..', relativePath);
-  const source = fs.readFileSync(filename, 'utf8');
-  const transformed = babel.transformSync(source, {
-    filename,
-    plugins: [transformModules],
-  }).code;
-  const loaded = {exports: {}};
-  const localRequire = (request) => {
-    if (request.startsWith('.')) {
-      const target = path.resolve(path.dirname(filename), request);
-      const relativeTarget = path.relative(path.resolve(__dirname, '..'), target);
-      return loadModule(relativeTarget);
-    }
-    return require(request);
-  };
-  Function('module', 'exports', 'require', transformed)(
-    loaded,
-    loaded.exports,
-    localRequire,
-  );
-  return loaded.exports;
-}
 
 const renderer = loadModule('src/components/KaiMath/render.js');
 const KaiMath = loadModule('src/components/KaiMath/index.js').default;
@@ -287,16 +262,21 @@ test('runtime plugin treats fenced math as display and leaves ordinary code unto
     {className: ['language-js']},
     [text('const z = 3;')],
   );
-  const mathPre = element('pre', {}, [mathCode]);
-  const ordinaryPre = element('pre', {}, [ordinaryCode]);
+  const mathPre = element('pre', {}, [mathCode], {start: {line: 5}});
+  const ordinaryPre = element('pre', {}, [ordinaryCode], {start: {line: 9}});
   const tree = {type: 'root', children: [mathPre, ordinaryPre]};
 
+  annotationSourceLines()(tree);
   runtimeKatex()(tree);
 
-  assert.equal(tree.children[0].type, 'mdxJsxFlowElement');
-  assert.equal(getAttribute(tree.children[0], 'source').value, 'z^3\n');
-  assert.equal(getAttribute(tree.children[0], 'displayMode').value, null);
-  assert.equal(tree.children[1], ordinaryPre);
+  const [wrapper, original] = tree.children;
+  assert.deepEqual(wrapper.properties, {'data-kl': '5'});
+  const [formula] = wrapper.children;
+  assert.equal(formula.type, 'mdxJsxFlowElement');
+  assert.equal(getAttribute(formula, 'source').value, 'z^3\n');
+  assert.equal(getAttribute(formula, 'displayMode').value, null);
+  assert.equal(original, ordinaryPre);
+  assert.deepEqual(original.properties, {'data-kl': '9'});
 });
 
 test('runtime plugin keeps malformed formulas compact for the synchronous fallback', () => {

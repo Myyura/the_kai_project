@@ -32,7 +32,14 @@ tags:
 ---
 
 # 東京大学 新領域創成科学研究科 複雑理工学専攻 2021年8月実施 専門基礎科目
-## Slot 1: 1.1 Calculus (40 minutes)
+
+## **Author**
+
+uyuyuyuyuyuy（英文原題の収録）
+
+## **Description**
+
+### Slot 1: 1.1 Calculus (40 minutes)
 
 Answer the following questions. All constants and variables are real numbers. All functions are real functions. Omit the derivations and write only the answers.
 
@@ -83,7 +90,7 @@ $$
 
 (2) Calculate the multiple integral above.
 
-## Slot 2: 2.1 Linear algebra (40 minutes)
+### Slot 2: 2.1 Linear algebra (40 minutes)
 
 Answer the following questions.
 
@@ -130,7 +137,7 @@ $$
 
 where e is the base of the natural logarithm,  $k! = k \cdot (k - 1) \cdots 2 \cdot 1$  is the factorial of k, and det is the determinant. Show the derivations.
 
-## Slot 2: 2.2 Mechanics (40 minutes)
+### Slot 2: 2.2 Mechanics (40 minutes)
 
 Consider four point masses with mass m which move along a straight line. As shown in Fig. 1, these masses are connected by massless springs with a natural length of l and a spring constant of k. Object A denotes the system composed of the two point masses and the spring on the left side, and Object B denotes the system composed of the two point masses and the spring on the right side.  $x_1, x_2, x_3$  and  $x_4$  denote the coordinates of each point mass, and  $v_1, v_2, v_3$  and  $v_4$  denote the velocities of each point mass. Suppose that  $x_1 < x_2, x_3 < x_4$  are satisfied at any time, and the coefficient of restitution is 1 (i.e., perfectly elastic collision) for the collisions between the masses, and friction can be neglected. Answer the following questions. You should write only the solutions on your answer sheet.
 
@@ -149,7 +156,7 @@ Consider four point masses with mass m which move along a straight line. As show
 
 ![](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tokyo-university/frontier_sciences/cse/2022/tokyo-cse-202108-springs.svg)
 
-## Slot 3: 3.1 Mathematical analysis (40 minutes)
+### Slot 3: 3.1 Mathematical analysis (40 minutes)
 
 The Fourier transform of a real function f(t) and its inverse Fourier transform are, respectively, defined as
 
@@ -190,7 +197,7 @@ by applying the residue theorem to Eq. (1). You may use the fact that the contri
 
 Figure 1: Integral path.
 
-## Slot 3: 3.2 Probability and Statistics (40 minutes)
+### Slot 3: 3.2 Probability and Statistics (40 minutes)
 
 - (Q.1) Suppose that 0.1 % of the population has an infectious disease. A screening test for the disease gives a positive result for 80 % of those taking the test and being infected. However, the test incorrectly gives a positive result for 0.2 % of those taking the test and not being infected. If a randomly selected person from the population has tested positive, what is the probability of being infected? Choose the closest answer from the following choices. Omit the derivation and write only the answer.
   - (a) 0.2, (b) 0.3, (c) 0.4, (d) 0.5,
@@ -214,7 +221,7 @@ where m is a natural number, t is a real number, and  $m! = m \cdot (m-1) \cdots
 
 (5) Show whether the maximum likelihood estimator obtained in (2) is the unbiased estimator or not.
 
-## Slot 3: 3.3 Electromagnetism (40 minutes)
+### Slot 3: 3.3 Electromagnetism (40 minutes)
 
 Answer the following questions. Use the vacuum permittivity  $\varepsilon_0$  and vacuum permeability  $\mu_0$  as necessary.  $\boldsymbol{E}$  and  $\boldsymbol{B}$  represent the electric field and magnetic field, respectively. Write only the solutions on your answer sheet.
 

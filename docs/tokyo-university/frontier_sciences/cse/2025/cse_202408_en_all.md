@@ -33,7 +33,14 @@ tags:
 ---
 
 # 東京大学 新領域創成科学研究科 複雑理工学専攻 2024年8月実施 専門基礎科目
-## Problem No. 1 (Calculus)
+
+## **Author**
+
+uyuyuyuyuyuy（英文原題の収録）
+
+## **Description**
+
+### Problem No. 1 (Calculus)
 
 Answer the following questions. e is the base of the natural logarithm and i is the imaginary unit.
 
@@ -82,7 +89,7 @@ as g(x, y, z) = 0. Obtain the gradient vector of g(x, y, z).
 
 (5) Obtain the coordinates (x, y, z) where h(x, y, z) = xyz is maximized on the surface of the solid defined in (3) in the x > 0 region. In addition, obtain the maximum.
 
-## Problem No. 2.1 (Linear algebra)
+### Problem No. 2.1 (Linear algebra)
 
 The transpose of a matrix or a vector is denoted by the superscript  $\top$ . The exponential of a square matrix J is defined as
 
@@ -126,7 +133,7 @@ $$
 
 hold true. Show that  $\boldsymbol{v}_j^{\top} \boldsymbol{u}_i = 0$  for  $\lambda_i \neq \lambda_j$ .
 
-## Problem No. 2.2 (Probability and Statistics)
+### Problem No. 2.2 (Probability and Statistics)
 
 Answer the following questions. e is the base of the natural logarithm, and i is the imaginary unit.
 
@@ -200,7 +207,7 @@ $$
 
 Write the acceleration for the point mass in the y direction at the time t elapsed after throwing the point mass, using, g, t, v,  $\omega$ ,  $\theta$ . Ignore the terms of order  $\omega^2$  or higher.
 
-## Problem No. 2.4 (Electromagnetism)
+### Problem No. 2.4 (Electromagnetism)
 
 Answer the following questions, assuming vacuum environment. Except for Q.5(2), write only the answers.
 

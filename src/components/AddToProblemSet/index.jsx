@@ -7,68 +7,49 @@ import {useUiText} from '@site/src/i18n/useUiText';
 import {PROBLEM_SET_KIND} from '@site/src/services/problemSetTypes';
 import {getProblemSetMembershipErrorCode} from '@site/src/services/problemSetErrors';
 import {consumeAuthReturnIntent, saveAuthReturnIntent} from '@site/src/services/authReturn';
+import {problemSetName} from '../problemSetDisplay';
 import styles from './styles.module.css';
-
-const setName = (problemSet, t) => {
-  if (problemSet.kind === PROBLEM_SET_KIND.LATER) return t.later;
-  if (problemSet.kind === PROBLEM_SET_KIND.MISTAKES) return t.mistakes;
-  return problemSet.title;
-};
 
 export default function AddToProblemSet({docId}) {
   const featureEnabled = useProblemSetsFeature();
   const {isLoggedIn, authReady, user} = useAuth();
   const t = useUiText('problemSets');
-  const {sets, loading, error} = useProblemSets(docId, {enabled: featureEnabled && isLoggedIn});
+  const {sets, loading, error, refresh} = useProblemSets(docId, {enabled: featureEnabled && isLoggedIn});
   const [open, setOpen] = React.useState(false);
-  const [selected, setSelected] = React.useState([]);
+  // Keep only local choices. A refresh after quick-create must not discard
+  // the user's other changes or re-add a set they just unchecked.
+  const [choices, setChoices] = React.useState({});
   const [newTitle, setNewTitle] = React.useState('');
   const [saving, setSaving] = React.useState(false);
   const [message, setMessage] = React.useState('');
   const [messageIsError, setMessageIsError] = React.useState(false);
   const triggerRef = React.useRef(null);
   const dialogRef = React.useRef(null);
-  const pendingCreatedSetIdsRef = React.useRef(new Set());
-  const savingRef = React.useRef(false);
-  const mountedRef = React.useRef(false);
+  const requestRef = React.useRef(null);
   const closeTimerRef = React.useRef(null);
   const scope = `${user?.id || ''}:${docId}`;
-  const scopeRef = React.useRef(scope);
-  scopeRef.current = scope;
 
   const activeSets = sets.filter((item) => !item.archivedAt);
   const containsAny = activeSets.some((item) => item.containsDoc);
-  const busy = saving || loading;
+  const busy = saving || loading || Boolean(error);
 
   React.useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      window.clearTimeout(closeTimerRef.current);
-    };
-  }, []);
-
-  React.useEffect(() => {
-    savingRef.current = false;
     setSaving(false);
     setOpen(false);
     setMessage('');
     setNewTitle('');
-    pendingCreatedSetIdsRef.current.clear();
-    window.clearTimeout(closeTimerRef.current);
+    setChoices({});
+    return () => {
+      requestRef.current = null;
+      window.clearTimeout(closeTimerRef.current);
+    };
   }, [scope]);
 
   React.useEffect(() => {
-    setSelected(activeSets
-      .filter((item) => item.containsDoc || pendingCreatedSetIdsRef.current.has(item.id))
-      .map((item) => item.id));
-  }, [sets]);
-
-  React.useEffect(() => {
-    if (authReady && isLoggedIn && consumeAuthReturnIntent({intent: 'add-to-set', docId})) {
+    if (featureEnabled && authReady && isLoggedIn && consumeAuthReturnIntent({intent: 'add-to-set', docId})) {
       setOpen(true);
     }
-  }, [authReady, docId, isLoggedIn]);
+  }, [authReady, docId, featureEnabled, isLoggedIn]);
 
   React.useEffect(() => {
     if (!open) return undefined;
@@ -86,7 +67,7 @@ export default function AddToProblemSet({docId}) {
         }
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === dialogRef.current)) {
           event.preventDefault();
           last.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
@@ -115,63 +96,55 @@ export default function AddToProblemSet({docId}) {
     setOpen(true);
   };
 
-  const toggleSet = (setId) => {
-    setSelected((current) => current.includes(setId)
-      ? current.filter((id) => id !== setId)
-      : [...current, setId]);
-  };
+  const isSelected = (item) => choices[item.id] ?? item.containsDoc;
 
-  const createSet = async () => {
-    if (savingRef.current || loading || !newTitle.trim()) return;
-    savingRef.current = true;
-    const requestScope = scope;
+  const runRequest = async (action, onSuccess, errorText) => {
+    if (busy || requestRef.current) return;
+    const request = Symbol();
+    requestRef.current = request;
+    window.clearTimeout(closeTimerRef.current);
     setSaving(true);
     setMessage('');
     setMessageIsError(false);
     try {
-      const {createMyProblemSet} = await import('@site/src/services/problemSetService');
-      const id = await createMyProblemSet({title: newTitle.trim()});
-      if (!mountedRef.current || scopeRef.current !== requestScope) return;
-      pendingCreatedSetIdsRef.current.add(id);
-      setSelected((current) => [...current, id]);
-      setNewTitle('');
-    } catch (createError) {
-      if (!mountedRef.current || scopeRef.current !== requestScope) return;
-      setMessage(t.saveFailed);
+      const service = await import('@site/src/services/problemSetService');
+      if (requestRef.current !== request) return;
+      const result = await action(service);
+      if (requestRef.current === request) onSuccess(result);
+    } catch (reason) {
+      if (requestRef.current !== request) return;
+      setMessage(errorText(reason));
       setMessageIsError(true);
     } finally {
-      if (mountedRef.current && scopeRef.current === requestScope) {
-        savingRef.current = false;
+      if (requestRef.current === request) {
+        requestRef.current = null;
         setSaving(false);
       }
     }
   };
 
-  const save = async () => {
-    if (savingRef.current || loading) return;
-    savingRef.current = true;
-    const requestScope = scope;
-    setSaving(true);
-    setMessage('');
-    setMessageIsError(false);
-    try {
-      const {setDocProblemSetMemberships} = await import('@site/src/services/problemSetService');
-      await setDocProblemSetMemberships(docId, selected);
-      if (!mountedRef.current || scopeRef.current !== requestScope) return;
-      pendingCreatedSetIdsRef.current.clear();
+  const createSet = () => {
+    const title = newTitle.trim();
+    if (!title) return;
+    return runRequest(
+      (service) => service.createMyProblemSet({title}),
+      (id) => {
+        setChoices((current) => ({...current, [id]: true}));
+        setNewTitle('');
+      },
+      () => t.saveFailed,
+    );
+  };
+
+  const save = () => runRequest(
+    (service) => service.setDocProblemSetMemberships(docId, activeSets.filter(isSelected).map((item) => item.id)),
+    () => {
+      setChoices({});
       setMessage(t.saved);
       closeTimerRef.current = window.setTimeout(() => setOpen(false), 350);
-    } catch (saveError) {
-      if (!mountedRef.current || scopeRef.current !== requestScope) return;
-      setMessage(t.membershipErrors[getProblemSetMembershipErrorCode(saveError)]);
-      setMessageIsError(true);
-    } finally {
-      if (mountedRef.current && scopeRef.current === requestScope) {
-        savingRef.current = false;
-        setSaving(false);
-      }
-    }
-  };
+    },
+    (reason) => t.membershipErrors[getProblemSetMembershipErrorCode(reason)],
+  );
 
   if (!featureEnabled) return null;
 
@@ -215,12 +188,15 @@ export default function AddToProblemSet({docId}) {
                   <label key={problemSet.id} className={styles.option}>
                     <input
                       type="checkbox"
-                      checked={selected.includes(problemSet.id)}
+                      checked={isSelected(problemSet)}
                       disabled={busy}
-                      onChange={() => toggleSet(problemSet.id)}
+                      onChange={() => setChoices((current) => ({
+                        ...current,
+                        [problemSet.id]: !(current[problemSet.id] ?? problemSet.containsDoc),
+                      }))}
                     />
                     <span>
-                      <strong>{setName(problemSet, t)}</strong>
+                      <strong>{problemSetName(problemSet, t)}</strong>
                       <small>{t.problemCount(problemSet.itemCount)}</small>
                     </span>
                     {problemSet.kind !== PROBLEM_SET_KIND.CUSTOM && <em>{t.systemSet}</em>}
@@ -237,7 +213,7 @@ export default function AddToProblemSet({docId}) {
                 onChange={(event) => setNewTitle(event.target.value)}
                 placeholder={t.quickCreatePlaceholder}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     void createSet();
                   }
@@ -247,9 +223,14 @@ export default function AddToProblemSet({docId}) {
             </div>
 
             {(message || error) && <p className={`${styles.message} ${messageIsError || error ? styles.errorMessage : ''}`}
-              role={messageIsError || error ? 'alert' : 'status'}>{message || t.loadFailed}</p>}
+              role={messageIsError || error ? 'alert' : 'status'}>{error ? t.loadFailed : message}</p>}
             <footer>
-              <button type="button" className={styles.cancelButton} onClick={() => setOpen(false)}>{t.cancel}</button>
+              <button type="button" className={styles.cancelButton} onClick={() => {
+                setChoices({});
+                setNewTitle('');
+                setOpen(false);
+              }}>{t.cancel}</button>
+              {error && <button type="button" className={styles.saveButton} onClick={refresh}>{t.refresh}</button>}
               <button type="button" className={styles.saveButton} disabled={busy} onClick={save}>
                 <FaSave /> {saving ? t.saving : t.saveMemberships}
               </button>

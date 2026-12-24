@@ -14,27 +14,11 @@ import {
   FaTrashAlt,
 } from 'react-icons/fa';
 import { useAuth } from '@site/src/hooks/useAuth';
-import { getLanguageLocale, useCurrentLanguage } from '@site/src/context/LanguageContext';
+import { useCurrentLanguage } from '@site/src/context/LanguageContext';
 import {useUiText} from '@site/src/i18n/useUiText';
-import { getSupabaseClient } from '@site/src/services/supabaseClient';
-import { getVerifiedAccessToken } from '@site/src/services/authService';
-import { getEdgeFunctionErrorMessage } from '@site/src/services/edgeFunctionErrors';
+import {useAccountRequest} from '../useAccountRequest';
+import {formatDateTime} from '../formatDateTime';
 import styles from './styles.module.css';
-
-function formatDate(value, language, fallback) {
-  if (!value) return fallback;
-  try {
-    return new Date(value).toLocaleString(getLanguageLocale(language), {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return fallback;
-  }
-}
 
 export function DeveloperApiContent() {
   const language = useCurrentLanguage();
@@ -78,27 +62,7 @@ export function DeveloperApiContent() {
     [keys],
   );
 
-  const invokeDeveloperFunction = useCallback(async (method, body) => {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error(t.notConfigured);
-
-    const accessToken = await getVerifiedAccessToken();
-    if (!accessToken) throw new Error(t.sessionMissing);
-
-    const { data, error } = await supabase.functions.invoke('developer-api-keys', {
-      method,
-      body,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    if (error) {
-      throw new Error(await getEdgeFunctionErrorMessage(error, t.loadFailed));
-    }
-    if (data?.error) throw new Error(data.error.message || data.error.code);
-    return data;
-  }, [t.notConfigured, t.sessionMissing]);
+  const invokeDeveloperFunction = useAccountRequest('developer-api-keys', t, t.loadFailed);
 
   const loadKeys = useCallback(async () => {
     if (!isLoggedIn) return;
@@ -465,8 +429,8 @@ export function DeveloperApiContent() {
                       </span>
                     </td>
                     <td>{key.requestCount}</td>
-                    <td>{formatDate(key.lastUsedAt, language, t.never)}</td>
-                    <td>{formatDate(key.createdAt, language, t.never)}</td>
+                    <td>{formatDateTime(key.lastUsedAt, language, t.never)}</td>
+                    <td>{formatDateTime(key.createdAt, language, t.never)}</td>
                     <td>
                       <button
                         type="button"

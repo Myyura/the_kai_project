@@ -21,13 +21,16 @@ export async function hmacSha256Hex(secret: string, input: string) {
   return toHex(await crypto.subtle.sign('HMAC', key, encoder.encode(input)));
 }
 
-export function randomBase64Url(byteLength = 32) {
-  const bytes = new Uint8Array(byteLength);
-  crypto.getRandomValues(bytes);
+export function base64UrlEncode(input: Uint8Array | string) {
+  const bytes = typeof input === 'string' ? encoder.encode(input) : input;
   let binary = '';
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary)
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
     .replace(/=+$/g, '');
+}
+
+export function randomBase64Url(byteLength = 32) {
+  return base64UrlEncode(crypto.getRandomValues(new Uint8Array(byteLength)));
 }

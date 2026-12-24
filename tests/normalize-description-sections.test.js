@@ -107,6 +107,17 @@ test('collapses accidental duplicate Description headings', () => {
   );
 });
 
+test('ignores fake section boundaries and language headings in code examples, preserving CRLF', () => {
+  const example = [
+    '~~~~markdown', '## Description (English)', '~~~', '### 日本語',
+    '~~~~text', '## **Kai**', '### Q', '~~~~',
+  ].join('\r\n');
+  const source = ['## Description (Memorized version)', '', example, '### Q', '## **Kai**', '### A'].join('\r\n');
+  const expected = ['## **Description**', '', '### Memorized version', '', example, '#### Q', '## **Kai**', '### A'].join('\r\n');
+  assert.equal(normalizeDescriptionSections(source), expected);
+  assert.equal(normalizeDescriptionSections(expected), expected);
+});
+
 test('demotes headings inside existing language subsections', () => {
   const source = [
     '## **Description**',

@@ -98,6 +98,35 @@ test('keeps CRLF and diagnoses original line numbers after YAML', async () => {
   assert.deepEqual(result.issues.map((issue) => issue.line), [5, 7]);
 });
 
+test('mixed newlines do not shift math delimiters or change adjacent text', async () => {
+  const result = await assertRepair('a\r\nb\n$$\nx\n$$\nafter', 'a\r\nb\n\n$$\nx\n$$\n\nafter', [
+    'math-block-blank-before', 'math-block-blank-after',
+  ]);
+  assert.deepEqual(result.issues.map((issue) => issue.line), [3, 5]);
+  await assertRepair('a\nb\r\n$$x$$\r\nnext', 'a\nb\r\n\r\n$$\r\nx\r\n$$\r\n\r\nnext', [
+    'math-block-delimiter-line', 'math-block-blank-before', 'math-block-blank-after',
+  ]);
+});
+
+test('review skips frontmatter and fenced examples when locating real headings', async () => {
+  const source = [
+    '---', 'sidebar_label: Test', 'tags: [Physics.Mechanics.Forced-Vibration]', '## **Author**', '---', '',
+    '# Test', '~~~text', '## **Kai**', '##### Example', '~~~', '### Real jump',
+  ].join('\r\n');
+  const issues = await checkFile(path.resolve('docs/example.md'), source);
+  assert.deepEqual(issues.map(({rule, line}) => [rule, line]), [
+    ['section-missing-author', 1], ['section-missing-description-or-kai', 1], ['heading-skip', 12],
+  ]);
+});
+
+test('an indented fence example cannot hide the remaining document headings', async () => {
+  const source = [
+    '---', 'sidebar_label: Test', 'tags: [Physics.Mechanics.Forced-Vibration]', '---', '# Test', '',
+    '    ```', '    ## Kai', '', '## **Author**', 'Name', '', '## **Description**', 'Question',
+  ].join('\n');
+  assert.deepEqual(await checkFile(path.resolve('docs/example.md'), source), []);
+});
+
 test('format review exposes missing external blank lines as errors', async () => {
   const content = '---\nsidebar_label: Test\ntags: [Physics.Mechanics.Forced-Vibration]\n---\n\n# Test\n\n## **Author**\n\nTest\n\n## **Kai**\n\n説明\n$$\nx\n$$\n次の文';
   const issues = await checkFile(path.resolve('docs/example.md'), content);

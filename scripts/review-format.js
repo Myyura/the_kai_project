@@ -14,27 +14,13 @@ const path = require('path');
 const matter = require('gray-matter');
 const { validateTags } = require('./tag-taxonomy');
 const { analyzeDisplayMath } = require('./display-math-format');
+const {fencedLineMap, listMarkdownFiles} = require('./markdown-utils');
 
 const DOCS_DIR = path.resolve(__dirname, '..', 'docs');
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DOCS_FILE_RE = /^docs\/.*\.(md|mdx)$/i;
 
 // ─── 辅助函数 ───────────────────────────────────────────────
-
-function getAllMdFiles(dir) {
-  const results = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const fullPath = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      results.push(...getAllMdFiles(fullPath));
-    } else if (entry.isFile() && /\.mdx?$/.test(entry.name)) {
-      // 跳过非解答文档
-      if (entry.name === 'intro.mdx' || entry.name === 'intro.js') continue;
-      results.push(fullPath);
-    }
-  }
-  return results;
-}
 
 function normalizePath(p) {
   return p.replace(/\\/g, '/');
@@ -174,7 +160,7 @@ function getLineNumber(content, charIndex) {
 async function checkFile(filePath, content) {
   const issues = [];
   const lines = content.split('\n');
-  const relPath = path.relative(path.resolve(__dirname, '..'), filePath).replace(/\\/g, '/');
+  const relPath = normalizePath(path.relative(REPO_ROOT, filePath));
 
   // 1. YAML Frontmatter
   const fm = parseFrontmatter(content);
@@ -217,22 +203,15 @@ async function checkFile(filePath, content) {
   }
 
   // 2. 标题检查（frontmatter 之后的第一行非空内容应为 H1）
-  const afterFmLines = fm.body.split('\n');
-  let foundTitle = false;
-  let titleLineIdx = 0;
-  for (let i = 0; i < afterFmLines.length; i++) {
-    const trimmed = afterFmLines[i].trim();
-    if (trimmed === '') continue;
-    titleLineIdx = fm.bodyStartLine + i;
-    if (trimmed.startsWith('# ')) {
-      foundTitle = true;
-    } else {
-      issues.push({ severity: 'ERROR', file: relPath, line: titleLineIdx, rule: 'title-missing', message: `frontmatter 后的第一行非空内容应为 H1 标题，实际为: "${trimmed.substring(0, 60)}..."` });
-    }
-    break;
-  }
-  if (!foundTitle && afterFmLines.every(l => l.trim() === '')) {
+  const bodyLines = fm.body.split(/\r?\n/);
+  const title = bodyLines.findIndex((line) => line.trim() !== '');
+  if (title < 0) {
     issues.push({ severity: 'ERROR', file: relPath, line: 1, rule: 'title-missing', message: '文档缺少 H1 标题' });
+  } else if (!bodyLines[title].trim().startsWith('# ')) {
+    issues.push({
+      severity: 'ERROR', file: relPath, line: fm.bodyStartLine + title, rule: 'title-missing',
+      message: `frontmatter 后的第一行非空内容应为 H1 标题，实际为: "${bodyLines[title].trim().slice(0, 60)}..."`,
+    });
   }
 
   // 3. 章节检查
@@ -243,12 +222,13 @@ async function checkFile(filePath, content) {
   ];
 
   const sectionPositions = {};
-  for (const sec of trackedSections) {
-    for (let i = 0; i < lines.length; i++) {
-      if (sec.pattern.test(lines[i].trim())) {
-        sectionPositions[sec.name] = i + 1; // 1-based
-        break;
-      }
+  const inFence = fencedLineMap(bodyLines);
+  for (const [i, line] of bodyLines.entries()) {
+    if (inFence[i]) continue;
+    const heading = line.replace(/^ {0,3}/, '');
+    if (!heading.startsWith('##')) continue;
+    for (const {name, pattern} of trackedSections) {
+      if (pattern.test(heading)) sectionPositions[name] ??= fm.bodyStartLine + i;
     }
   }
 
@@ -267,8 +247,7 @@ async function checkFile(filePath, content) {
   }
 
   // 4. 章节顺序检查
-  const orderedSections = ['Author', 'Description', 'Kai'];
-  const presentSections = orderedSections.filter(s => sectionPositions[s]);
+  const presentSections = trackedSections.map(({name}) => name).filter((name) => sectionPositions[name]);
   for (let i = 1; i < presentSections.length; i++) {
     if (sectionPositions[presentSections[i]] < sectionPositions[presentSections[i - 1]]) {
       issues.push({
@@ -313,15 +292,8 @@ async function checkFile(filePath, content) {
 
   // 7. 标题层级跳跃检查
   let prevLevel = 0;
-  let inCodeBlock = false;
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (/^```/.test(line.trim())) {
-      inCodeBlock = !inCodeBlock;
-      continue;
-    }
-    if (inCodeBlock) continue;
-
+  for (const [i, line] of bodyLines.entries()) {
+    if (inFence[i]) continue;
     const headingMatch = line.match(/^(#{1,6})\s+/);
     if (headingMatch) {
       const level = headingMatch[1].length;
@@ -329,7 +301,7 @@ async function checkFile(filePath, content) {
         issues.push({
           severity: 'WARNING',
           file: relPath,
-          line: i + 1,
+          line: fm.bodyStartLine + i,
           rule: 'heading-skip',
           message: `标题层级跳跃: 从 H${prevLevel} 直接跳到 H${level}`,
         });
@@ -484,7 +456,7 @@ function generateMarkdownReport(allIssues, totalFiles) {
 async function main() {
   const jsonMode = process.argv.includes('--json');
   const scopedFiles = readScopedFiles();
-  const mdFiles = scopedFiles || getAllMdFiles(DOCS_DIR);
+  const mdFiles = scopedFiles || listMarkdownFiles(DOCS_DIR, {includeIntro: false});
   const scopedMode = scopedFiles !== null;
 
   console.error(

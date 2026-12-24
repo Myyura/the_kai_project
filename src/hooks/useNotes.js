@@ -1,6 +1,7 @@
 import {addStudyEventListener, NOTES_UPDATED_EVENT, emitStudyEvent} from '../services/studyEvents';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useAuth} from './useAuth';
+import {useStudyQuery} from './useStudyQuery';
 
 const noteCache = new Map();
 const saveChains = new Map();
@@ -9,10 +10,10 @@ const pendingReads = new Map();
 
 // The annotation provider and note editor read the same document on mount.
 // Share only concurrent reads; later visits and explicit retries still reload.
-const readNote = (cacheKey, docId) => {
+const readNote = (cacheKey, docId, userId) => {
   if (pendingReads.has(cacheKey)) return pendingReads.get(cacheKey);
   const request = import('../services/studyDataService')
-    .then(({fetchDocNote}) => fetchDocNote(docId))
+    .then(({fetchDocNote}) => fetchDocNote(docId, userId))
     .finally(() => {
       if (pendingReads.get(cacheKey) === request) pendingReads.delete(cacheKey);
     });
@@ -60,7 +61,7 @@ export function useDocNotes(docId) {
       return null;
     }
     try {
-      const value = await readNote(cacheKey, docId);
+      const value = await readNote(cacheKey, docId, userId);
       if (requestRef.current !== requestId) return value;
       const pendingContent = pendingContents.get(cacheKey);
       if (pendingContent !== undefined && (value?.content || '') !== pendingContent) {
@@ -77,7 +78,7 @@ export function useDocNotes(docId) {
       if (requestRef.current === requestId && activeCacheKeyRef.current === cacheKey) setError(nextError);
       return null;
     }
-  }, [cacheKey, docId, isLoggedIn]);
+  }, [cacheKey, docId, isLoggedIn, userId]);
 
   useEffect(() => {
     void refresh();
@@ -159,51 +160,23 @@ export function useDocNotes(docId) {
   };
 }
 
+const loadNotes = async (_id, userId) => {
+  const {fetchAllNotes} = await import('../services/studyDataService');
+  return fetchAllNotes(userId);
+};
+
+function cacheNotes(values, userId) {
+  for (const value of values) {
+    const key = `${userId}:${value.id}`;
+    if (!pendingContents.has(key)) noteCache.set(key, value);
+  }
+}
+
+const isSavedNote = (detail) => !detail.optimistic;
+
 export function useAllNotes() {
-  const {isLoggedIn, user} = useAuth();
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(Boolean(isLoggedIn));
-  const [error, setError] = useState(null);
-  const requestRef = useRef(0);
-
-  const refresh = useCallback(async () => {
-    if (!isLoggedIn) {
-      requestRef.current += 1;
-      setEntries([]);
-      setLoading(false);
-      return [];
-    }
-    const requestId = ++requestRef.current;
-    setLoading(true);
-    try {
-      const {fetchAllNotes} = await import('../services/studyDataService');
-      const values = await fetchAllNotes();
-      if (requestRef.current === requestId) {
-        values.forEach((value) => {
-          const cacheKey = `${user?.id}:${value.id}`;
-          if (!pendingContents.has(cacheKey)) noteCache.set(cacheKey, value);
-        });
-        setEntries(values);
-        setError(null);
-      }
-      return values;
-    } catch (nextError) {
-      if (requestRef.current === requestId) setError(nextError);
-      return [];
-    } finally {
-      if (requestRef.current === requestId) setLoading(false);
-    }
-  }, [isLoggedIn, user?.id]);
-
-  useEffect(() => {
-    void refresh();
-    const removeListener = addStudyEventListener(NOTES_UPDATED_EVENT, (event) => {
-      if ((!event.detail?.userId || event.detail.userId === user?.id) && !event.detail?.optimistic) {
-        void refresh();
-      }
-    });
-    return () => {requestRef.current += 1; removeListener();};
-  }, [refresh, user?.id]);
-
-  return {entries, loading, error, refresh};
+  const {value, ...state} = useStudyQuery({
+    load: loadNotes, eventName: NOTES_UPDATED_EVENT, matches: isSavedNote, onLoaded: cacheNotes,
+  });
+  return {entries: value, ...state};
 }

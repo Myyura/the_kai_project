@@ -84,6 +84,6 @@ export function getApiPath(req: Request, marker: string) {
 
 export function parsePositiveInt(value: string | null, fallback: number, max: number) {
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed <= 0) return fallback;
+  if (!Number.isFinite(parsed) || parsed < 1) return fallback;
   return Math.min(Math.floor(parsed), max);
 }

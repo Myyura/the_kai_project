@@ -55,45 +55,28 @@ async function analyzeDisplayMath(content) {
   const mathTree = parser.math.parse(content);
   const protectedRanges = [];
   const restrictedRanges = [];
-  function visit(node) {
-    if (['code', 'inlineCode', 'yaml', 'html'].includes(node.type)) {
+  function visit(node, examples = false) {
+    if (node.type === 'inlineCode' || (!examples && ['code', 'yaml', 'html'].includes(node.type))) {
       protectedRanges.push([node.position.start.offset, node.position.end.offset]);
       return;
     }
-    for (const child of node.children || []) visit(child);
-  }
-  visit(mathTree);
-  function visitExample(node) {
-    if (node.type === 'inlineCode') {
-      protectedRanges.push([node.position.start.offset, node.position.end.offset]);
-      return;
-    }
-    for (const child of node.children || []) visitExample(child);
-  }
-  visitExample(examplesTree);
-  function visitMath(node) {
-    if (['heading', 'table'].includes(node.type)) {
+    if (!examples && ['heading', 'table'].includes(node.type)) {
       restrictedRanges.push([node.position.start.offset, node.position.end.offset]);
     }
-    for (const child of node.children || []) visitMath(child);
+    for (const child of node.children || []) visit(child, examples);
   }
-  visitMath(mathTree);
+  visit(mathTree);
+  visit(examplesTree, true);
+  // The token cursor below advances past all expired ranges, including overlaps.
   protectedRanges.sort((a, b) => a[0] - b[0]);
-  for (let i = protectedRanges.length - 1; i > 0; i--) {
-    if (protectedRanges[i][0] <= protectedRanges[i - 1][1]) {
-      protectedRanges[i - 1][1] = Math.max(protectedRanges[i - 1][1], protectedRanges[i][1]);
-      protectedRanges.splice(i, 1);
-    }
-  }
 
   const lines = content.split(/\r?\n/);
-  const newline = content.includes('\r\n') ? '\r\n' : '\n';
-  const starts = [];
-  let offset = 0;
-  for (const line of lines) {
-    starts.push(offset);
-    offset += line.length + newline.length;
+  const endings = content.match(/\r?\n/g) || [];
+  const starts = [0];
+  for (const [i, ending] of endings.entries()) {
+    starts.push(starts[i] + lines[i].length + ending.length);
   }
+  const newlineAt = (line) => endings[line] ?? endings[line - 1] ?? '\n';
   const tokens = [];
   let rangeIndex = 0;
   let lineIndex = 0;
@@ -122,6 +105,8 @@ async function analyzeDisplayMath(content) {
     const end = tokens[i + 1];
     const startLine = lines[start.line];
     const endLine = lines[end.line];
+    const newline = newlineAt(start.line);
+    const closingNewline = newlineAt(end.line);
     const before = startLine.slice(0, start.column);
     const after = endLine.slice(end.column + 2);
     const context = containerPrefix(before);
@@ -129,9 +114,7 @@ async function analyzeDisplayMath(content) {
     const blank = prefix.replace(/[ \t]+$/, '');
     const startHasText = context.remainder.trim() !== '';
     const openHasBody = startLine.slice(start.column + 2).trim() !== '';
-    const closeHasBody = endLine.slice(0, end.column).slice(
-      containerPrefix(endLine.slice(0, end.column)).prefix.length,
-    ).trim() !== '';
+    const closeHasBody = containerPrefix(endLine.slice(0, end.column)).remainder.trim() !== '';
     const endHasText = after.trim() !== '';
     const restricted = restrictedRanges.some(([a, b]) => a <= start.offset && start.offset < b || a <= end.offset && end.offset < b);
     blocks.push({startLine: start.line + 1, endLine: end.line + 1, fixable: !restricted});
@@ -157,14 +140,14 @@ async function analyzeDisplayMath(content) {
     }
     if (closeHasBody || start.line === end.line) {
       const trailing = endLine.slice(0, end.column).match(/[ \t]+$/)?.[0].length || 0;
-      insert(end.offset - trailing, newline + prefix, trailing);
+      insert(end.offset - trailing, closingNewline + prefix, trailing);
     }
     if (endHasText) {
       const leading = after.match(/^[ \t]+/)?.[0].length || 0;
-      insert(end.offset + 2, newline + blank + newline + prefix, leading);
+      insert(end.offset + 2, closingNewline + blank + closingNewline + prefix, leading);
     } else if (end.line < lines.length - 1 && !isBlank(lines[end.line + 1])) {
       issue(end.line, 'math-block-blank-after', '行间公式结束的 $$ 后必须有空行');
-      insert(starts[end.line + 1], blank + newline);
+      insert(starts[end.line + 1], blank + closingNewline);
     }
   }
   if (tokens.length % 2) {

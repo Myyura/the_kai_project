@@ -1,3 +1,5 @@
+import {base64UrlEncode} from './crypto.ts';
+
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
 const KEY_CACHE_LIMIT = 16;
@@ -95,16 +97,6 @@ export async function verifyJwt(token: string, publicJwk: JsonWebKey, options: V
   if (options.issuer && payload.iss !== options.issuer) throw new Error('Invalid JWT issuer.');
   if (options.audience && payload.aud !== options.audience) throw new Error('Invalid JWT audience.');
   return payload;
-}
-
-function base64UrlEncode(input: Uint8Array | string) {
-  const bytes = typeof input === 'string' ? textEncoder.encode(input) : input;
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary)
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/g, '');
 }
 
 export async function signJwt(payload: JwtPayload, privateJwk: JwtKey) {

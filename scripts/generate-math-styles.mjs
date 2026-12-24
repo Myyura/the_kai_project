@@ -5,28 +5,14 @@ import {fileURLToPath} from 'node:url';
 import {createProcessor} from '@mdx-js/mdx';
 import matter from 'gray-matter';
 import remarkMath from 'remark-math';
-import katex from 'katex';
-import 'katex/contrib/mhchem';
+import {renderFormula} from '../src/components/KaiMath/formula.mjs';
+import {listMarkdownFiles} from './markdown-utils.js';
 import {visitMathStyles} from '../src/components/KaiMath/sharedStyles.mjs';
 import {readUtf8IfExists, writeFileAtomicSync} from './file-utils.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUTPUT = path.join(ROOT, 'src/components/KaiMath/sharedStyles.generated.js');
 const CSS_OUTPUT = path.join(ROOT, 'src/css/katex-shared.generated.css');
-
-function markdownFiles(directory) {
-  let entries;
-  try {
-    entries = fs.readdirSync(directory, {withFileTypes: true});
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-    return [];
-  }
-  return entries.flatMap((entry) => {
-    const file = path.join(directory, entry.name);
-    return entry.isDirectory() ? markdownFiles(file) : /\.mdx?$/.test(file) ? [file] : [];
-  }).sort();
-}
 
 export function selectStyles(counts) {
   const styles = {};
@@ -63,7 +49,11 @@ export function generateMathStyles() {
     }
     node.children?.forEach(visit);
   };
-  for (const file of [...markdownFiles(path.join(ROOT, 'docs')), ...markdownFiles(path.join(ROOT, 'blog'))]) {
+  const sources = ['docs', 'blog'].flatMap((name) => {
+    const directory = path.join(ROOT, name);
+    return fs.existsSync(directory) ? listMarkdownFiles(directory) : [];
+  });
+  for (const file of sources) {
     const parser = file.endsWith('.mdx') ? mdxProcessor : processor;
     visit(parser.parse(matter(fs.readFileSync(file, 'utf8')).content));
   }
@@ -71,9 +61,7 @@ export function generateMathStyles() {
   for (const [key, count] of formulas) {
     const [displayMode, source] = JSON.parse(key);
     try {
-      const html = katex.renderToString(source, {
-        output: 'htmlAndMathml', displayMode, strict: 'ignore', throwOnError: false, trust: false,
-      });
+      const html = renderFormula(source, displayMode, {recover: true});
       visitMathStyles(html, (style) => counts.set(style, (counts.get(style) || 0) + count));
     } catch {
       // Existing malformed formulas keep the renderer's normal error fallback.

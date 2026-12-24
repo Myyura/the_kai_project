@@ -68,24 +68,24 @@ const summarizeNote = (note) => {
 };
 
 const buildTagGroups = (progressItems) => {
-  const groups = {};
+  const groups = new Map();
   progressItems.forEach((item) => {
-    item.tags.forEach((tag) => {
+    new Set(item.tags).forEach((tag) => {
       if (SCHOOL_TAGS.has(tag) || SUBJECT_TAGS.has(tag)) return;
-      if (!groups[tag]) {
-        groups[tag] = {
+      if (!groups.has(tag)) {
+        groups.set(tag, {
           completed: 0,
           reviewing: 0,
           total: 0,
           permalink: getLearningTagPermalink(tag),
-        };
+        });
       }
-      groups[tag].total += 1;
-      if (item.status === 'completed') groups[tag].completed += 1;
-      if (item.status === 'reviewing') groups[tag].reviewing += 1;
+      const group = groups.get(tag);
+      group.total += 1;
+      group[item.status] += 1;
     });
   });
-  return Object.entries(groups).sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
+  return Array.from(groups).sort((a, b) => b[1].total - a[1].total || a[0].localeCompare(b[0]));
 };
 
 export const buildPersonalCenterData = ({

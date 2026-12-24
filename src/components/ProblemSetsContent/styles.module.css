@@ -78,7 +78,7 @@
   text-decoration: none;
 }
 
-button:disabled { opacity: .55; cursor: not-allowed; }
+.shell button:disabled { opacity: .55; cursor: not-allowed; }
 .message { margin: 0; padding: .65rem .8rem; border-radius: var(--custom-border-radius-xs); background: rgba(var(--kai-blue-rgb), .1); color: var(--ifm-color-primary-darkest); }
 .errorState { border: 1px solid var(--kai-danger); color: var(--kai-danger-strong); background: var(--kai-danger-bg); padding: .8rem; border-radius: var(--custom-border-radius-xs); cursor: pointer; }
 

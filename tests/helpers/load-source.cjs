@@ -15,7 +15,7 @@ module.exports = function createSourceLoader(globals = {}) {
     const localRequire = (request) => {
       if (request.startsWith('.')) {
         const resolved = nativeRequire.resolve(request);
-        if (/\.(?:js|ts)$/.test(resolved)) return load(resolved);
+        if (/\.(?:m?js|ts)$/.test(resolved)) return load(resolved);
       }
       return nativeRequire(request);
     };
@@ -28,8 +28,8 @@ module.exports = function createSourceLoader(globals = {}) {
         require('@babel/plugin-transform-modules-commonjs'),
       ],
     });
-    Function('module', 'exports', 'require', ...Object.keys(globals), code)(
-      loaded, loaded.exports, localRequire, ...Object.values(globals),
+    Function('module', 'exports', 'require', '__filename', '__dirname', ...Object.keys(globals), code)(
+      loaded, loaded.exports, localRequire, filename, path.dirname(filename), ...Object.values(globals),
     );
     return loaded.exports;
   }

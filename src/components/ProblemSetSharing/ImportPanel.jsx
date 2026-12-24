@@ -11,6 +11,7 @@ import {
   normalizeProblemSetShareCode,
 } from '@site/src/services/problemSetSharingService';
 import messages from './importMessages';
+import {problemSetPath} from '../problemSetDisplay';
 import styles from './import.module.css';
 
 const NAME_DRAFT_KEY = 'kai_problem_set_import_name';
@@ -266,7 +267,7 @@ export default function ImportPanel({initialCode = '', onImported, onClose, stan
 
         {items.length === 0 && <p className={styles.emptySet}>{t.emptySet}</p>}
 
-        {importedSetId ? <div className={styles.success} role="status"><p><FaCheckCircle /> {t.imported}</p><Link className={styles.primaryButton} to={`/me?tab=sets&setId=${encodeURIComponent(importedSetId)}`}>{t.open} <FaArrowRight /></Link></div> : <form className={styles.saveForm} onSubmit={save}>
+        {importedSetId ? <div className={styles.success} role="status"><p><FaCheckCircle /> {t.imported}</p><Link className={styles.primaryButton} to={problemSetPath(importedSetId)}>{t.open} <FaArrowRight /></Link></div> : <form className={styles.saveForm} onSubmit={save}>
           <label htmlFor={nameId}>{t.name}</label>
           <input id={nameId} value={title} maxLength={80} disabled={importing} aria-describedby={nameHintId}
             onChange={(event) => {titleRef.current = event.target.value; titleEditedRef.current = true; setTitle(event.target.value); if (errorCode === 'invalidTitle') setErrorCode('');}} />

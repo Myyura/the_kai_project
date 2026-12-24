@@ -12,7 +12,7 @@ This guide covers local development, account and API configuration, and the work
 
 ### Requirements
 
-- Node.js `>=20`
+- Node.js `>=22.12.0`
 - Yarn `>=1.22.0`
 
 ### Run locally

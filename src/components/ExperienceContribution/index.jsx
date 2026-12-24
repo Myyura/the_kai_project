@@ -1,4 +1,4 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {FiUser} from 'react-icons/fi';
 import Link from '@docusaurus/Link';
 import {useLocation} from '@docusaurus/router';
@@ -11,7 +11,7 @@ import {getSupabaseClient} from '@site/src/services/supabaseClient';
 import {getVerifiedAccessToken} from '@site/src/services/authService';
 import {saveAuthReturnIntent, consumeAuthReturnIntent} from '@site/src/services/authReturn';
 import {getEdgeFunctionErrorMessage} from '@site/src/services/edgeFunctionErrors';
-import {markdownToHtml, renderMathInContainer} from '@site/src/components/NoteEditor/markdownRenderer';
+import MarkdownPreview from '@site/src/components/NoteEditor/MarkdownPreview';
 import {normalizeExperienceRequest} from '@site/supabase/functions/content-submissions/experience.ts';
 import {BACKGROUND_MAX_LENGTH, formatBackground, normalizeBackground} from '@site/supabase/functions/content-submissions/background.mjs';
 import SubmissionSuccess from './SubmissionSuccess';
@@ -42,7 +42,6 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [issueUrl, setIssueUrl] = useState('');
-  const previewRef = useRef(null);
 
   useEffect(() => {
     const scope = scopes.get(scopeId);
@@ -52,12 +51,6 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
     const program = department?.programs.find(p => `${school.id}/${department.id}/${p.id}` === scope.id);
     setAttempts([{...emptyAttempt(), school: school.id, department: department?.id || '', program: program?.id || ''}]);
   }, [scopeId]);
-
-  useEffect(() => {
-    if (!preview || !previewRef.current || kind !== 'internal') return;
-    previewRef.current.innerHTML = markdownToHtml(markdown);
-    void renderMathInContainer(previewRef.current);
-  }, [preview, markdown, kind]);
 
   useEffect(() => {
     try {
@@ -155,7 +148,7 @@ export default function ExperienceContribution({embedded = false, onSubmitted, r
             <button type="button" className={!preview ? styles.activeMode : ''} aria-pressed={!preview} onClick={() => setPreview(false)}>{t.edit}</button>
             <button type="button" className={preview ? styles.activeMode : ''} aria-pressed={preview} onClick={() => setPreview(true)}>{t.preview}</button>
           </div>
-          {preview ? <div ref={previewRef} className={`${styles.preview} markdown`} role="region" aria-label={t.preview} />
+          {preview ? <MarkdownPreview markdown={markdown} className={`${styles.preview} markdown`} role="region" aria-label={t.preview} />
             : <label>{t.markdown}<textarea required rows={15} maxLength={50000} value={markdown} onChange={e => setMarkdown(e.target.value)} /></label>}
         </section>}
         <section className={styles.classifications} id="experience-background" aria-labelledby="experience-background-heading">

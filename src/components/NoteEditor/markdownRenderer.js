@@ -85,10 +85,7 @@ md.renderer.rules.fence = (tokens, idx) => {
   return `<pre class="note-code-block"><code${lang}>${code}</code></pre>\n`;
 };
 
-md.renderer.rules.code_block = (tokens, idx) => {
-  const code = md.utils.escapeHtml(tokens[idx].content.trimEnd());
-  return `<pre class="note-code-block"><code>${code}</code></pre>\n`;
-};
+md.renderer.rules.code_block = md.renderer.rules.fence;
 
 // 行内代码：保持原有 CSS 类名
 md.renderer.rules.code_inline = (tokens, idx) => {
@@ -96,58 +93,107 @@ md.renderer.rules.code_inline = (tokens, idx) => {
   return `<code class="note-inline-code">${code}</code>`;
 };
 
-// ─── Markdown → HTML 主函数 ──────────────────────────────────
+// Parse formulas as Markdown tokens. Code, link destinations and escaped
+// delimiters stay under markdown-it's own rules, even next to a real formula.
+const delimiters = new Map([['$', '$'], ['$$', '$$'], ['\\(', '\\)'], ['\\[', '\\]']]);
+
+function mathEnd(source, start, limit, close) {
+  for (let pos = start; pos <= limit - close.length; pos++) {
+    if (close === '$' && source.startsWith('$$', pos)) return -1;
+    if (source.startsWith(close, pos)) return pos;
+    if (source[pos] === '\n' && close === '$') return -1;
+    if (source[pos] === '\\') pos++;
+  }
+  return -1;
+}
+
+// Tables split cells before inline rules run. Protect pipes only within
+// formulas, then restore token text (including code) before inline parsing.
+// markdown-it normalizes input NULs to U+FFFD before this pass.
+md.core.ruler.before('block', 'note_math_pipes', (state) => {
+  if (!state.src.includes('|') || !state.src.includes('-')) return;
+  state.src = state.src.replace(/^.*\|.*$/gm, (line) => {
+    const starts = /\\.|\${1,2}/g;
+    let start;
+    let output = '';
+    let cursor = 0;
+    while ((start = starts.exec(line))) {
+      const close = delimiters.get(start[0]);
+      if (!close) continue;
+      const end = mathEnd(line, starts.lastIndex, line.length, close);
+      if (end < 0) continue;
+      output += line.slice(cursor, start.index);
+      cursor = end + close.length;
+      output += line.slice(start.index, cursor).replaceAll('|', '\0');
+      starts.lastIndex = cursor;
+    }
+    return output + line.slice(cursor);
+  });
+});
+
+md.core.ruler.after('block', 'note_math_restore', (state) => {
+  if (!state.src.includes('\0')) return;
+  for (const token of state.tokens) {
+    token.content = token.content.replaceAll('\0', '|');
+    token.info = token.info.replaceAll('\0', '|');
+  }
+});
+
+md.inline.ruler.before('escape', 'note_math', (state, silent) => {
+  const {src, pos, posMax} = state;
+  if (src[pos] !== '$' && src[pos] !== '\\') return false;
+  const open = src[pos] === '$' && src[pos + 1] !== '$' ? '$' : src.slice(pos, pos + 2);
+  const close = delimiters.get(open);
+  if (!close) return false;
+  const start = pos + open.length;
+  const end = mathEnd(src, start, posMax, close);
+  if (end <= start) return false;
+  if (!silent) {
+    const token = state.push('note_math', 'span', 0);
+    token.markup = open;
+    token.content = src.slice(start, end);
+  }
+  state.pos = end + close.length;
+  return true;
+});
+
+// Keep multiline display math together across blank lines and Markdown lists.
+md.block.ruler.before('fence', 'note_math', (state, line, endLine, silent) => {
+  const start = state.bMarks[line] + state.tShift[line];
+  const open = state.src.slice(start, start + 2);
+  if (open !== '$$' && open !== '\\[') return false;
+  const close = delimiters.get(open);
+  const end = mathEnd(state.src, start + 2, state.eMarks[endLine - 1], close);
+  if (end < 0) return false;
+  let last = line;
+  while (state.eMarks[last] < end + 2) last++;
+  if (state.src.slice(end + 2, state.eMarks[last]).trim()) return false;
+  if (silent) return true;
+  const token = state.push('note_math', 'div', 0);
+  token.markup = open;
+  token.map = [line, last + 1];
+  token.content = state.getLines(line, last + 1, state.blkIndent, false).trim().slice(2, -2);
+  state.line = last + 1;
+  return true;
+}, {alt: ['paragraph']});
+
+md.renderer.rules.note_math = (tokens, idx) => {
+  const {markup, tag, content} = tokens[idx];
+  const display = markup === '$$' || markup === '\\[';
+  const name = display ? 'note-math-display' : 'note-math-inline';
+  const math = encodeURIComponent(display ? content.trim() : content);
+  const style = display && tag === 'span' ? ' style="display:block"' : '';
+  return `<${tag} class="${name}"${style} data-math="${math}"></${tag}>`;
+};
+
 export function markdownToHtml(text) {
-  if (!text) return '';
-
-  const mathBlocks = [];
-  let src = text;
-
-  // 1. 保护 Docusaurus 文档常用的 \[...\] 块级公式
-  src = src.replace(/\\\[([\s\S]*?)\\\]/g, (_, math) => {
-    const idx = mathBlocks.length;
-    mathBlocks.push(`<div class="note-math-display" data-math="${encodeURIComponent(math.trim())}"></div>`);
-    return `\n\nMD_MATH_BLOCK_${idx}\n\n`;
-  });
-
-  // 2. 保护 \(...\) 行内公式
-  src = src.replace(/\\\(([\s\S]*?)\\\)/g, (_, math) => {
-    const idx = mathBlocks.length;
-    mathBlocks.push(`<span class="note-math-inline" data-math="${encodeURIComponent(math)}"></span>`);
-    return `MD_MATH_INLINE_${idx}`;
-  });
-
-  // 3. 保护显示数学公式 $$...$$（多行支持），用空行隔离使其成为独立块
-  src = src.replace(/\$\$([\s\S]*?)\$\$/g, (_, math) => {
-    const idx = mathBlocks.length;
-    mathBlocks.push(`<div class="note-math-display" data-math="${encodeURIComponent(math.trim())}"></div>`);
-    return `\n\nMD_MATH_BLOCK_${idx}\n\n`;
-  });
-
-  // 4. 保护行内数学公式 $...$（单行，不匹配 $$）
-  src = src.replace(/(?<!\$)\$(?!\$)([^\$\n]+?)\$(?!\$)/g, (_, math) => {
-    const idx = mathBlocks.length;
-    mathBlocks.push(`<span class="note-math-inline" data-math="${encodeURIComponent(math)}"></span>`);
-    return `MD_MATH_INLINE_${idx}`;
-  });
-
-  // 5. 通过 markdown-it 渲染（支持表格、嵌套列表等）
-  let html = md.render(src);
-
-  // 6. 还原块级数学公式（markdown-it 将其包裹为 <p>MD_MATH_BLOCK_N</p>）
-  html = html.replace(/<p>\s*MD_MATH_BLOCK_(\d+)\s*<\/p>/g, (_, i) => mathBlocks[parseInt(i)]);
-  html = html.replace(/MD_MATH_BLOCK_(\d+)/g, (_, i) => mathBlocks[parseInt(i)]);
-
-  // 7. 还原行内数学公式
-  html = html.replace(/MD_MATH_INLINE_(\d+)/g, (_, i) => mathBlocks[parseInt(i)]);
-
-  return html;
+  return text ? md.render(text) : '';
 }
 
 // ─── KaTeX + mhchem 动态加载 ────────────────────────────────
 let katexPromise = null;
 
-export function loadKaTeX() {
+function loadKaTeX() {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('KaTeX is only loaded in the browser.'));
   }
@@ -174,31 +220,27 @@ export async function renderMathInContainer(container) {
   const mathElements = container.querySelectorAll('[data-math]');
   if (mathElements.length === 0) return;
 
-  try {
-    const katex = await loadKaTeX();
-    mathElements.forEach((el) => {
-      const math = decodeURIComponent(el.getAttribute('data-math'));
-      const displayMode = el.classList.contains('note-math-display');
-      try {
-        katex.render(math, el, {
-          displayMode,
-          throwOnError: false,
-          strict: false,
-          trust: false,
-          maxSize: 20,
-          maxExpand: 1000,
-        });
-      } catch {
-        el.textContent = math;
+  const katex = await loadKaTeX().catch(() => null);
+  mathElements.forEach((el) => {
+    let math = el.getAttribute('data-math');
+    try {
+      math = decodeURIComponent(math);
+      if (!katex) {
+        el.textContent = displaySource(el, math);
+        return;
       }
-    });
-  } catch {
-    // KaTeX 加载失败，显示原始公式
-    mathElements.forEach((el) => {
-      const math = decodeURIComponent(el.getAttribute('data-math'));
-      el.textContent = displaySource(el, math);
-    });
-  }
+      katex.render(math, el, {
+        displayMode: el.classList.contains('note-math-display'),
+        throwOnError: false,
+        strict: false,
+        trust: false,
+        maxSize: 20,
+        maxExpand: 1000,
+      });
+    } catch {
+      el.textContent = math;
+    }
+  });
 }
 
 /**

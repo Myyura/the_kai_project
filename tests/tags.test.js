@@ -1,41 +1,7 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const {createRequire} = require('node:module');
-const babel = require('@babel/core');
-const transformModules = require('@babel/plugin-transform-modules-commonjs');
-
-const moduleCache = new Map();
-
-function loadSourceModule(filename) {
-  const resolvedFilename = path.resolve(filename);
-  if (moduleCache.has(resolvedFilename)) return moduleCache.get(resolvedFilename).exports;
-
-  const loaded = {exports: {}};
-  moduleCache.set(resolvedFilename, loaded);
-  const nativeRequire = createRequire(resolvedFilename);
-  const localRequire = (request) => {
-    const resolved = nativeRequire.resolve(request);
-    if (resolved.includes(`${path.sep}src${path.sep}`) && resolved.endsWith('.js')) {
-      return loadSourceModule(resolved);
-    }
-    return nativeRequire(request);
-  };
-  const source = fs.readFileSync(resolvedFilename, 'utf8');
-  const transformed = babel.transformSync(source, {
-    filename: resolvedFilename,
-    plugins: [transformModules],
-  }).code;
-  Function('module', 'exports', 'require', '__filename', '__dirname', transformed)(
-    loaded,
-    loaded.exports,
-    localRequire,
-    resolvedFilename,
-    path.dirname(resolvedFilename),
-  );
-  return loaded.exports;
-}
+const loadSourceModule = require('./helpers/load-source.cjs')();
 
 const repoRoot = path.resolve(__dirname, '..');
 const tagTaxonomy = require('../src/data/tagTaxonomy');

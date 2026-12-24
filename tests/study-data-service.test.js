@@ -23,20 +23,22 @@ function loadWithMocks(relativePath, dependencies, globals = {}) {
 }
 
 // In-memory Supabase boundary: no network, auth credentials, or real user data.
-function notesFixture({uuid = '11111111-1111-5111-8111-111111111111', userId = 'test-user', rows = [], failure = null} = {}) {
+function notesFixture({uuid = '11111111-1111-5111-8111-111111111111', userId = 'test-user', rows = [], failure = null, rpc} = {}) {
   const calls = [];
   const events = [];
+  const warnings = [];
   let savedRow = null;
   const client = {
+    rpc,
     auth: {getSession: async () => ({data: {session: userId ? {user: {id: userId}} : null}, error: null})},
     from(table) {
-      const call = {table, filters: []};
+      const call = {table, filters: [], order: []};
       calls.push(call);
       const query = {
         select(columns) {call.columns = columns; return this;},
         is(column, value) {call.filters.push(['is', column, value]); return this;},
         eq(column, value) {call.filters.push(['eq', column, value]); return this;},
-        order(column, options) {call.order = [column, options]; return this;},
+        order(column, options) {call.order.push([column, options]); return this;},
         upsert(payload, options) {call.payload = payload; call.options = options; return this;},
         delete() {call.deleted = true; return this;},
         range(from, to) {call.range = [from, to]; return Promise.resolve({data: rows.slice(from, to + 1), error: failure});},
@@ -56,9 +58,10 @@ function notesFixture({uuid = '11111111-1111-5111-8111-111111111111', userId = '
     './documentIdentity': {resolveDocumentUuid: async () => uuid, resolveCurrentDocId: (row) => row.doc_id},
   }, {
     window: {dispatchEvent: (event) => events.push(event)},
+    console: {warn: (...args) => warnings.push(args)},
     CustomEvent: class {constructor(type, options) {this.type = type; this.detail = options.detail;}},
   });
-  return {service, calls, events};
+  return {service, calls, events, warnings};
 }
 
 test('saved notes round-trip exact text, formulas, and managed annotations through the storage boundary', async () => {
@@ -79,7 +82,9 @@ test('saved notes round-trip exact text, formulas, and managed annotations throu
   assert.equal(calls[0].payload.user_id, 'test-user');
   assert.equal(calls[0].payload.deleted_at, null);
   assert.equal(calls[0].options.onConflict, 'user_id,document_uuid');
-  assert.deepEqual(calls[1].filters, [['is', 'deleted_at', null], ['eq', 'document_uuid', saved.documentUuid]]);
+  assert.deepEqual(calls[1].filters, [
+    ['eq', 'user_id', 'test-user'], ['is', 'deleted_at', null], ['eq', 'document_uuid', saved.documentUuid],
+  ]);
   assert.equal(saved.version, 3);
   assert.deepEqual(events.map(({type, detail}) => ({type, detail})), [{type: 'kai_notes_updated', detail: {userId: 'test-user', docId: 'test/document', value: saved}}]);
 });
@@ -123,13 +128,36 @@ test('loading all notes includes records beyond the first page', async () => {
   assert.equal(notes.length, 501);
   assert.equal(notes.at(-1).content, '笔记 500');
   assert.deepEqual(calls.map(call => call.range), [[0, 499], [500, 999]]);
-  for (const call of calls) assert.deepEqual(call.filters, [['is', 'deleted_at', null]]);
+  for (const call of calls) {
+    assert.deepEqual(call.filters, [['eq', 'user_id', 'test-user'], ['is', 'deleted_at', null]]);
+    assert.deepEqual(call.order, [['updated_at', {ascending: false}], ['document_uuid', {ascending: true}]]);
+  }
+});
+
+test('reads for a previous account cannot cache the new session’s progress or notes', async () => {
+  const {service, calls} = notesFixture({userId: 'another-user'});
+  await assert.rejects(service.fetchDocProgress('example', 'test-user'), /账号已切换/);
+  await assert.rejects(service.fetchDocNote('example', 'test-user'), /账号已切换/);
+  await assert.rejects(service.fetchAllProgress('test-user'), /账号已切换/);
+  await assert.rejects(service.fetchAllNotes('test-user'), /账号已切换/);
+  assert.equal(calls.length, 0);
+});
+
+test('a leaderboard exception does not roll back or hide an already saved progress row', async () => {
+  const offline = new Error('offline');
+  const {service, events, warnings} = notesFixture({rpc: async () => {throw offline;}});
+  const saved = await service.saveDocProgress({docId: 'example', status: 'completed', eventType: 'practice'});
+  assert.equal(saved.status, 'completed');
+  assert.equal(events[0].type, 'kai_progress_updated');
+  assert.deepEqual(events[0].detail.value, saved);
+  assert.equal(warnings[0][1], offline);
+});
+
+const {markdownToHtml} = loadWithMocks('src/components/NoteEditor/markdownRenderer.js', {
+  '@site/src/components/Chemistry/smilesRenderer': {drawSmiles() {}, getDocumentColorMode() {return 'light';}},
 });
 
 test('note preview retains rich Markdown and formula source while escaping raw HTML', () => {
-  const {markdownToHtml} = loadWithMocks('src/components/NoteEditor/markdownRenderer.js', {
-    '@site/src/components/Chemistry/smilesRenderer': {drawSmiles() {}, getDocumentColorMode() {return 'light';}},
-  });
   const source = '# 笔记\n\n**结论** $x^2$\n\n$$\n\\frac{1}{2}\n$$\n\n- 保留列表\n\n|A|B|\n|-|-|\n|1|2|\n\n```js\nx = 1 < 2;\n```\n\n<script>alert(1)</script>';
   const html = markdownToHtml(source);
   assert.match(html, /<h1>笔记<\/h1>/);
@@ -142,4 +170,61 @@ test('note preview retains rich Markdown and formula source while escaping raw H
   assert.ok(html.includes(encodeURIComponent('\\frac{1}{2}')));
   assert.match(html, /&lt;script&gt;/);
   assert.ok(!html.toLowerCase().includes('<script'));
+});
+
+test('note preview leaves code, literal placeholders and URLs outside math parsing', () => {
+  const html = markdownToHtml([
+    'MD_MATH_INLINE_0 `$code$` $x$',
+    '',
+    '[link](https://example.org/$a$)',
+    '',
+    '```js',
+    'const price = "$5$";',
+    '```',
+    '',
+    '    $$indented$$',
+  ].join('\n'));
+  assert.match(html, /MD_MATH_INLINE_0/);
+  assert.ok(html.includes('>$code$</code>'));
+  assert.ok(html.includes('href="https://example.org/$a$"'));
+  assert.ok(html.includes('$5$'));
+  assert.ok(html.includes('$$indented$$'));
+  assert.equal(html.match(/data-math=/g).length, 1);
+});
+
+test('note preview keeps escaped dollars, multiline display blocks and TeX delimiters intact', () => {
+  const html = markdownToHtml(String.raw`\$3 and $x_1 + \$5$ then \(\ce{H2O}\)
+$$
+a_1
+
++ b_2
+$$
+\[x^2\]
+end`);
+  assert.ok(html.includes('$3 and '));
+  const math = Array.from(html.matchAll(/data-math="([^"]+)"/g), (match) => decodeURIComponent(match[1]));
+  assert.deepEqual(math, ['x_1 + \\$5', '\\ce{H2O}', 'a_1\n\n+ b_2', 'x^2']);
+  assert.equal(html.match(/note-math-display/g).length, 2);
+});
+
+test('note tables keep probability and absolute-value bars inside their formula cells', () => {
+  const html = markdownToHtml([
+    '| 名称 | 定义 |',
+    '| --- | --- |',
+    '| 条件概率 | $P(A|B)$ |',
+    '| $|x|$ | 绝对值 |',
+    '| 范数 | \\(\\|x\\|\\) |',
+    '',
+    '美元 $10，公式 $$x$$',
+    '',
+    '```text',
+    '$|x|$',
+    '```',
+  ].join('\n'));
+  assert.equal(html.match(/<td>/g).length, 6);
+  assert.match(html, /<td>绝对值<\/td>/);
+  const math = Array.from(html.matchAll(/data-math="([^"]+)"/g), (match) => decodeURIComponent(match[1]));
+  assert.deepEqual(math, ['P(A|B)', '|x|', '\\|x\\|', 'x']);
+  assert.ok(html.includes('美元 $10，公式'));
+  assert.ok(html.includes('>$|x|$</code>'));
 });

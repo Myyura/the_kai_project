@@ -26,7 +26,7 @@ const TEXT = {
     unavailable: 'AI Tutor 暂不可用',
     loginRequired: '请先登录后再使用 AI Tutor。',
     loadFailed: '加载 AI Tutor 状态失败。',
-    saveFailed: '更新授权失败。',
+    saveFailed: '未能确认授权更改是否已保存。',
     sessionFailed: '创建会话失败。',
     retry: '重试',
     configured: '已配置',
@@ -42,13 +42,7 @@ const TEXT = {
     startSession: '创建会话',
     starting: '创建中...',
     sessionReady: '会话已创建',
-    copyToken: '复制 token',
-    copied: '已复制',
-    agentEndpoint: 'Agent endpoint',
-    agentUserId: 'Agent user ID',
     sessionId: 'Session ID',
-    expiresAt: '过期时间',
-    tokenPreview: 'Session token',
     replyPreview: '回复',
     consentProgress: '学习进度',
     consentProgressDesc: '允许 agent 读取题目完成状态、复习状态和标签摘要。',
@@ -66,7 +60,7 @@ const TEXT = {
     unavailable: 'AI Tutor は現在利用できません',
     loginRequired: 'AI Tutor を使うにはログインしてください。',
     loadFailed: 'AI Tutor の状態を読み込めませんでした。',
-    saveFailed: '権限の更新に失敗しました。',
+    saveFailed: '権限の変更が保存されたか確認できませんでした。',
     sessionFailed: 'セッションを作成できませんでした。',
     retry: '再試行',
     configured: '設定済み',
@@ -82,13 +76,7 @@ const TEXT = {
     startSession: 'セッション作成',
     starting: '作成中...',
     sessionReady: 'セッションを作成しました',
-    copyToken: 'token をコピー',
-    copied: 'コピー済み',
-    agentEndpoint: 'Agent endpoint',
-    agentUserId: 'Agent user ID',
     sessionId: 'Session ID',
-    expiresAt: '有効期限',
-    tokenPreview: 'Session token',
     replyPreview: '応答',
     consentProgress: '学習進捗',
     consentProgressDesc: 'agent が問題の完了状態、復習状態、タグ概要を読めるようにします。',
@@ -106,7 +94,7 @@ const TEXT = {
     unavailable: 'AI Tutor is unavailable',
     loginRequired: 'Log in to use AI Tutor.',
     loadFailed: 'Failed to load AI Tutor status.',
-    saveFailed: 'Failed to update consent.',
+    saveFailed: 'Could not confirm whether your consent changes were saved.',
     sessionFailed: 'Failed to create a session.',
     retry: 'Retry',
     configured: 'Configured',
@@ -122,13 +110,7 @@ const TEXT = {
     startSession: 'Create session',
     starting: 'Creating...',
     sessionReady: 'Session created',
-    copyToken: 'Copy token',
-    copied: 'Copied',
-    agentEndpoint: 'Agent endpoint',
-    agentUserId: 'Agent user ID',
     sessionId: 'Session ID',
-    expiresAt: 'Expires at',
-    tokenPreview: 'Session token',
     replyPreview: 'Reply',
     consentProgress: 'Study progress',
     consentProgressDesc: 'Allow the agent to read problem status, review status, and tag summaries.',
@@ -138,6 +120,13 @@ const TEXT = {
     consentHistoryDesc: 'Allow the future private agent to use conversation history across sessions.',
   },
 };
+
+function requireConsentSnapshot(data) {
+  if (!['progress', 'notes', 'history'].every(key => typeof data?.consents?.[key] === 'boolean')) {
+    throw new Error('Incomplete consent data.');
+  }
+  return data;
+}
 
 function formatNumber(value) {
   const number = Number(value || 0);
@@ -159,7 +148,7 @@ function StatItem({ label, value, sub }) {
   );
 }
 
-function ToggleRow({ label, description, checked, disabled, saving, onChange }) {
+function ToggleRow({ label, description, checked, disabled, onChange }) {
   return (
     <label className={styles.toggleRow}>
       <span className={styles.toggleText}>
@@ -169,7 +158,7 @@ function ToggleRow({ label, description, checked, disabled, saving, onChange }) 
       <input
         type="checkbox"
         checked={checked}
-        disabled={disabled || saving}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.checked)}
       />
     </label>
@@ -184,27 +173,29 @@ export function AgentTutorContent() {
   const [session, setSession] = useState(null);
   const [message, setMessage] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [savingField, setSavingField] = useState('');
+  const [saving, setSaving] = useState(false);
   const [creating, setCreating] = useState(false);
+  const busy = loading || saving || creating;
 
   const consents = status?.consents || {};
   const usage = status?.usage || {};
   const entitlement = status?.entitlements || {};
   const configured = Boolean(status?.configured);
 
-  const loadStatus = useCallback(async () => {
+  const loadStatus = useCallback(async (saveFailure = null) => {
     if (!authReady || !isLoggedIn) return;
     setLoading(true);
-    setMessage(null);
+    setMessage(saveFailure);
     try {
-      const data = await loadAgentBridgeStatus();
-      setStatus(data);
+      setStatus(requireConsentSnapshot(await loadAgentBridgeStatus()));
     } catch (error) {
-      setMessage({ type: 'error', text: error?.message || t.loadFailed });
+      setStatus(null);
+      setSession(null);
+      setMessage(saveFailure || { type: 'error', text: error?.message });
     } finally {
       setLoading(false);
     }
-  }, [authReady, isLoggedIn, t.loadFailed]);
+  }, [authReady, isLoggedIn]);
 
   useEffect(() => {
     void loadStatus();
@@ -229,14 +220,18 @@ export function AgentTutorContent() {
   ], [t]);
 
   const handleConsentChange = async (key, value) => {
+    if (!configured || busy) return;
     const nextConsents = {
       progress: Boolean(consents.progress),
       notes: Boolean(consents.notes),
       history: Boolean(consents.history),
       [key]: value,
     };
-    setSavingField(key);
+    // The endpoint replaces all flags at once. Disable sibling toggles until
+    // the server has acknowledged the full snapshot.
+    setSaving(true);
     setMessage(null);
+    setSession(null);
     setStatus((current) => current ? {
       ...current,
       consents: {
@@ -245,22 +240,23 @@ export function AgentTutorContent() {
       },
     } : current);
     try {
-      const data = await updateAgentConsents(nextConsents);
+      const data = requireConsentSnapshot(await updateAgentConsents(nextConsents));
       setStatus((current) => current ? {
         ...current,
-        consents: data?.consents || nextConsents,
+        consents: data.consents,
       } : current);
-      setSession(null);
     } catch (error) {
-      setMessage({ type: 'error', text: error?.message || t.saveFailed });
-      await loadStatus();
+      // A failed response can follow a committed write. Re-read before
+      // allowing another full-snapshot update or starting a session.
+      await loadStatus({ type: 'error', text: [t.saveFailed, error?.message].filter(Boolean).join(' ') });
     } finally {
-      setSavingField('');
+      setSaving(false);
     }
   };
 
   // 经 agent-session 服务端代理发一条测试消息，验证端到端链路（浏览器不直连 amaterasu、不接触 token）。
   const handleCreateSession = async () => {
+    if (!configured || busy) return;
     setCreating(true);
     setMessage(null);
     try {
@@ -274,7 +270,7 @@ export function AgentTutorContent() {
     }
   };
 
-  if (!authReady || loading && !status) {
+  if (!authReady || (isLoggedIn && !status && (loading || !message))) {
     return (
       <section className={styles.shell}>
         <div className={styles.loadingPanel}>{t.loading}</div>
@@ -294,6 +290,26 @@ export function AgentTutorContent() {
     );
   }
 
+  const retryButton = (
+    <button className={styles.secondaryButton} type="button" onClick={() => loadStatus()} disabled={busy}>
+      <FaRedo />
+      <span>{t.retry}</span>
+    </button>
+  );
+
+  if (!status) {
+    return (
+      <section className={styles.shell}>
+        <div className={styles.noticePanel} role="alert">
+          <FaExclamationTriangle className={styles.noticeIcon} />
+          <h1>{t.loadFailed}</h1>
+          {message?.text ? <p>{message.text}</p> : null}
+          {retryButton}
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className={styles.shell}>
       <header className={styles.header}>
@@ -301,14 +317,14 @@ export function AgentTutorContent() {
           <h1>{t.title}</h1>
           <p>{t.subtitle}</p>
         </div>
-        <button className={styles.secondaryButton} type="button" onClick={loadStatus} disabled={loading}>
-          <FaRedo />
-          <span>{t.retry}</span>
-        </button>
+        {retryButton}
       </header>
 
       {message ? (
-        <div className={`${styles.message} ${message.type === 'success' ? styles.messageSuccess : styles.messageError}`}>
+        <div
+          role={message.type === 'success' ? 'status' : 'alert'}
+          className={`${styles.message} ${message.type === 'success' ? styles.messageSuccess : styles.messageError}`}
+        >
           {message.type === 'success' ? <FaCheckCircle /> : <FaExclamationTriangle />}
           <span>{message.text}</span>
         </div>
@@ -360,8 +376,7 @@ export function AgentTutorContent() {
                 label={item.label}
                 description={item.description}
                 checked={Boolean(consents[item.key])}
-                disabled={!configured}
-                saving={savingField === item.key}
+                disabled={!configured || busy}
                 onChange={(value) => handleConsentChange(item.key, value)}
               />
             ))}
@@ -377,7 +392,7 @@ export function AgentTutorContent() {
             <button
               className={styles.primaryButton}
               type="button"
-              disabled={!configured || creating}
+              disabled={!configured || busy}
               onClick={handleCreateSession}
             >
               <FaPlay />

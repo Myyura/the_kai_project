@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const {listMarkdownFiles} = require('./markdown-utils');
 const {
   DOCUMENT_NAMESPACE,
   OVERRIDES_PATH,
@@ -23,16 +24,9 @@ function normalizeDocId(value) {
 }
 
 function listDocIds(directory = DOCS_DIR) {
-  const result = [];
-  for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
-    const fullPath = path.join(directory, entry.name);
-    if (entry.isDirectory()) result.push(...listDocIds(fullPath));
-    if (entry.isFile() && /\.mdx?$/.test(entry.name) && entry.name !== 'intro.mdx') {
-      const relative = path.relative(DOCS_DIR, fullPath).replaceAll(path.sep, '/');
-      result.push(normalizeDocId(relative));
-    }
-  }
-  return result.sort();
+  return listMarkdownFiles(directory, {includeIntro: false})
+    .map((file) => normalizeDocId(path.relative(DOCS_DIR, file)))
+    .sort();
 }
 
 function sortObject(value) {

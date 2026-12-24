@@ -1,5 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
+const {listMarkdownFiles: collectMarkdownFiles} = require('./markdown-utils');
 
 const {generateRouteFiles} = require(
   '@docusaurus/core/lib/server/codegen/codegenRoutes',
@@ -41,19 +42,8 @@ function assertSafeSchoolId(value) {
 }
 
 function listMarkdownFiles(directory) {
-  const files = [];
-  const pending = [directory];
-  while (pending.length > 0) {
-    const current = pending.pop();
-    const entries = fs.readdirSync(current, {withFileTypes: true})
-      .sort((left, right) => left.name.localeCompare(right.name, 'en'));
-    for (const entry of entries) {
-      const entryPath = path.join(current, entry.name);
-      if (entry.isDirectory()) pending.push(entryPath);
-      if (entry.isFile() && /\.mdx?$/i.test(entry.name)) files.push(entryPath);
-    }
-  }
-  return files.sort((left, right) => left.localeCompare(right, 'en'));
+  return collectMarkdownFiles(directory, {caseSensitive: false})
+    .sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 function countMathExpressions(source) {
@@ -257,12 +247,9 @@ function createHardReloadRoute(route) {
   }).filter(([, value]) => value !== undefined));
 }
 
-function transformRoutesForSchoolShard(
-  routes,
-  shard,
-  allSchoolIds,
-  ownershipByPath,
-) {
+// The client route tree and the list of pages to render must use the
+// same ownership rules, including the shard responsible for shared pages.
+function createShardPathMatcher(shard, allSchoolIds, ownershipByPath) {
   assertRouteOwnershipMap(ownershipByPath);
   const selectedSchools = new Set(shard.schools);
   const schoolIds = new Set(allSchoolIds);
@@ -271,42 +258,27 @@ function transformRoutesForSchoolShard(
       throw new Error(`School shard ${shard.id} references unknown school ${school}.`);
     }
   }
+  return (routePath) => {
+    const owner = getAuthoritativeRouteOwner(routePath, ownershipByPath);
+    return owner ? selectedSchools.has(owner) : shard.includeShared;
+  };
+}
+
+function transformRoutesForSchoolShard(routes, shard, allSchoolIds, ownershipByPath) {
+  const ownsPath = createShardPathMatcher(shard, allSchoolIds, ownershipByPath);
 
   function transformRoute(route) {
-    const transformedChildren = route.routes?.map(transformRoute);
-    // Structural routes are required by both the server renderer and the
-    // browser router, even when only some of their descendants belong here.
-    if (transformedChildren) {
-      return {...route, routes: transformedChildren};
-    }
-    const owner = getAuthoritativeRouteOwner(route.path, ownershipByPath);
-    const includeSelf = owner
-      ? selectedSchools.has(owner)
-      : shard.includeShared;
-    return includeSelf ? route : createHardReloadRoute(route);
+    // Keep structural routes even when only some descendants belong here.
+    if (route.routes) return {...route, routes: route.routes.map(transformRoute)};
+    return ownsPath(route.path) ? route : createHardReloadRoute(route);
   }
 
   return routes.map(transformRoute);
 }
 
-function filterRoutePathsForSchoolShard(
-  routePaths,
-  shard,
-  allSchoolIds,
-  ownershipByPath,
-) {
-  assertRouteOwnershipMap(ownershipByPath);
-  const selectedSchools = new Set(shard.schools);
-  const schoolIds = new Set(allSchoolIds);
-  for (const school of selectedSchools) {
-    if (!schoolIds.has(school)) {
-      throw new Error(`School shard ${shard.id} references unknown school ${school}.`);
-    }
-  }
-  return [...new Set(routePaths)].filter((routePath) => {
-    const owner = getAuthoritativeRouteOwner(routePath, ownershipByPath);
-    return owner ? selectedSchools.has(owner) : shard.includeShared;
-  });
+function filterRoutePathsForSchoolShard(routePaths, shard, allSchoolIds, ownershipByPath) {
+  const ownsPath = createShardPathMatcher(shard, allSchoolIds, ownershipByPath);
+  return [...new Set(routePaths)].filter(ownsPath);
 }
 
 async function applySchoolShardToSite(

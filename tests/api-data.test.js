@@ -88,6 +88,17 @@ test('the reader rejects retired formats and malformed v2 ranges', () => {
   assert.throws(() => validatePublishedDocument(compact, 'example', 'different'), /hash/);
 });
 
+test('published solutions include pseudocode comments that resemble section headings', () => {
+  const code = ['Before', '````text', '## Pseudocode', '```', '## Description', '````', 'After'].join('\r\n');
+  const published = toPublishedDocument({
+    document_uuid: 'example', content_hash: 'hash', doc_id: 'id',
+    full_markdown: `## Description\r\nQuestion\r\n## Kai\r\n${code}\r\n## Knowledge\r\nOther`,
+  });
+  const decoded = validatePublishedDocument(published, 'example', 'hash');
+  assert.equal(decoded.sections.kaiMarkdown, code.replaceAll('\r\n', '\n'));
+  assert.equal(decoded.sections.descriptionMarkdown, 'Question');
+});
+
 test('all archive artifacts decode to their exact API body and avoid duplicate text', () => {
   for (const document of buildApiData().documents) {
     const stored = toPublishedDocument(document);

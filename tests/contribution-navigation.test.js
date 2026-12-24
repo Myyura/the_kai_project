@@ -63,14 +63,13 @@ function dependencies(location, signedIn = true) {
     '@site/src/hooks/usePublicProfile': {usePublicProfile: () => ({profile: {displayName: 'Reader', nicknameConfirmed: true}})},
     '@site/src/context/LanguageContext': {useCurrentLanguage: () => 'zh', getLanguageLocale: () => 'zh-CN'},
     '@site/src/i18n/useUiText': {useUiText: (namespace) => getUiMessages(namespace, 'zh')},
-    '@site/src/components/Chemistry/useDocumentColorMode': () => 'light',
     '@site/src/services/supabaseClient': {getSupabaseClient: () => null},
     '@site/src/services/authService': {getVerifiedAccessToken: async () => null},
     '@site/src/services/authReturn': {saveAuthReturnIntent() {}, consumeAuthReturnIntent() {}},
     '@site/src/services/edgeFunctionErrors': {},
     '@site/src/services/documentMetadata': {getDocumentTitle: (_id, fallback) => fallback},
     '@site/src/services/correctionDiff': {},
-    '@site/src/components/NoteEditor/markdownRenderer': {},
+    '@site/src/components/NoteEditor/MarkdownPreview': Empty,
     '@site/src/data/universities': {universities},
     '@site/src/data/tagTaxonomy': {},
     '@site/src/utils/tags': {getTagLabel: (tag) => tag},
@@ -226,6 +225,36 @@ test('switching to experience and back keeps the selected correction document', 
   } finally {
     runtime.unmount();
   }
+});
+
+test('a late correction response cannot overwrite another document or carry over its source path', async () => {
+  const location = {pathname: '/me', search: '?tab=contribute&docId=A&title=First&sourcePath=docs%2FA.md', hash: ''};
+  const requests = [];
+  const invoke = (name, {body}) => name === 'content-submissions/source'
+    ? new Promise(resolve => requests.push({body, resolve}))
+    : Promise.resolve({data: {submissions: []}});
+  const runtime = createHookRuntime({...dependencies(location), './styles.module.css': css,
+    '@site/src/components/ExperienceContribution': Empty,
+    '@site/src/services/authService': {getVerifiedAccessToken: async () => 'test'},
+    '@site/src/services/supabaseClient': {getSupabaseClient: () => ({functions: {invoke}})},
+  });
+  const {ContributeContent} = runtime.load('src/components/ContributeContent/index.jsx');
+  runtime.mount(ContributeContent);
+  await runtime.flush();
+  location.search = '?tab=contribute&docId=B';
+  runtime.render();
+  await runtime.flush();
+  assert.deepEqual(requests.map(request => request.body), [
+    {targetDocId: 'A', sourcePath: 'docs/A.md'},
+    {targetDocId: 'B', sourcePath: ''},
+  ]);
+  requests[1].resolve({data: {source: {content: 'B content', blobSha: 'B'}}});
+  await runtime.flush();
+  requests[0].resolve({data: {source: {content: 'A content', blobSha: 'A'}}});
+  await runtime.flush();
+  const editors = treeElements(runtime.current, node => node.type === 'textarea');
+  assert.ok(editors.some(editor => editor.props.value === 'B content'));
+  runtime.unmount();
 });
 
 test('experience login preserves the draft and returns to its canonical scoped editor', async () => {

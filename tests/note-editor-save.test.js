@@ -3,8 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const test = require('node:test');
-const babel = require('@babel/core');
-const transformModules = require('@babel/plugin-transform-modules-commonjs');
+const loadModule = require('./helpers/load-source.cjs')();
 
 const schedulerUrl = pathToFileURL(path.resolve(
   __dirname,
@@ -14,18 +13,6 @@ const schedulerUrl = pathToFileURL(path.resolve(
   'NoteEditor',
   'draftSaveScheduler.mjs',
 )).href;
-
-function loadModule(relativePath) {
-  const filename = path.resolve(__dirname, '..', relativePath);
-  const source = fs.readFileSync(filename, 'utf8');
-  const transformed = babel.transformSync(source, {
-    filename,
-    plugins: [transformModules],
-  }).code;
-  const loaded = {exports: {}};
-  Function('module', 'exports', 'require', transformed)(loaded, loaded.exports, require);
-  return loaded.exports;
-}
 
 function createFakeTimers() {
   let nextId = 1;
@@ -173,5 +160,5 @@ test('NoteEditor wires ordinary, toolbar, and Tab edits through one updater', ()
   assert.match(source, /updateTextAndScheduleSave\(newValue\);\s*\n\s*requestAnimationFrame/);
   assert.match(source, /value\.substring\(selectionEnd\);\s*updateTextAndScheduleSave\(newValue\)/);
   assert.match(source, /saveSchedulerRef\.current\?\.flush\(\{notify: false\}\)/);
-  assert.match(source, /if \(saveSchedulerRef\.current\?\.hasPending\(\)\) return;\s*setText\(parseNoteDocument\(content\)\.freeContent\)/);
+  assert.match(source, /if \(saveSchedulerRef\.current\?\.hasPending\(\)\) return;\s*setText\(freeContent\)/);
 });

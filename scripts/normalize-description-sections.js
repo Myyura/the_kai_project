@@ -2,6 +2,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const {fencedLineMap, listMarkdownFiles} = require('./markdown-utils');
 
 const REPO_ROOT = path.resolve(__dirname, '..');
 const DOCS_DIR = path.join(REPO_ROOT, 'docs');
@@ -51,63 +52,17 @@ function isLanguageHeading(line) {
   );
 }
 
-function fencedLineMap(lines) {
-  const result = [];
-  let fence = null;
-
-  lines.forEach((line, index) => {
-    result[index] = Boolean(fence);
-    const match = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (!match) return;
-
-    const marker = match[1][0];
-    if (!fence) {
-      fence = marker;
-      return;
-    }
-    if (fence === marker) {
-      fence = null;
-    }
-  });
-
-  return result;
-}
-
-function demoteHeadings(lines, start, end, excludedIndexes) {
-  const inFence = fencedLineMap(lines);
-  for (let index = start; index < end; index += 1) {
-    if (excludedIndexes.has(index) || inFence[index]) continue;
-    if (/^######\s+/.test(lines[index])) {
-      throw new Error(`cannot demote level-6 heading on line ${index + 1}`);
-    }
-    if (/^#{3,5}\s+/.test(lines[index])) {
-      lines[index] = `#${lines[index]}`;
-    }
-  }
-}
-
-function demoteLanguageSectionPeers(lines, start, end) {
-  const inFence = fencedLineMap(lines);
-  let demotingSubtree = false;
-
+function demoteHeadings(lines, inFence, start, end, {keepLanguages = false} = {}) {
+  let demote = !keepLanguages;
   for (let index = start; index < end; index += 1) {
     if (inFence[index]) continue;
-    if (isLanguageHeading(lines[index])) {
-      demotingSubtree = false;
-      continue;
-    }
-    if (/^###\s+/.test(lines[index])) {
-      lines[index] = `#${lines[index]}`;
-      demotingSubtree = true;
-      continue;
-    }
-    if (!demotingSubtree) continue;
-    if (/^######\s+/.test(lines[index])) {
+    const line = lines[index];
+    if (keepLanguages && /^###\s+/.test(line)) demote = !isLanguageHeading(line);
+    if (!demote) continue;
+    if (/^######\s+/.test(line)) {
       throw new Error(`cannot demote level-6 heading on line ${index + 1}`);
     }
-    if (/^#{4,5}\s+/.test(lines[index])) {
-      lines[index] = `#${lines[index]}`;
-    }
+    if (/^#{3,5}\s+/.test(line)) lines[index] = `#${line}`;
   }
 }
 
@@ -120,10 +75,13 @@ function insertChildHeading(lines, parentIndex, label) {
 }
 
 function normalizeDescriptionSections(source) {
-  let lines = source.split(/\r?\n/);
+  const lines = source.split(/\r?\n/);
+  const newline = source.match(/\r?\n/)?.[0] ?? '\n';
+  const inFence = fencedLineMap(lines);
   const descriptions = [];
 
   lines.forEach((line, index) => {
+    if (inFence[index]) return;
     const parsed = parseDescriptionHeading(line);
     if (parsed) descriptions.push({index, ...parsed});
   });
@@ -146,67 +104,34 @@ function normalizeDescriptionSections(source) {
   });
 
   if (duplicateIndexes.size > 0) {
-    lines = lines.filter((_, index) => !duplicateIndexes.has(index));
-    return normalizeDescriptionSections(lines.join('\n'));
+    return normalizeDescriptionSections(lines.filter((_, index) => !duplicateIndexes.has(index)).join(newline));
   }
+
+  const start = descriptions[0].index + 1;
+  const lastHeading = descriptions.at(-1).index;
+  const nextHeading = lines.findIndex(
+    (line, index) => index > lastHeading && !inFence[index] && /^##\s+/.test(line),
+  );
+  const end = nextHeading < 0 ? lines.length : nextHeading;
 
   if (descriptions.length === 1) {
     const description = descriptions[0];
     const childLabel = memorizedLabel(description.detail);
     lines[description.index] = CANONICAL_HEADING;
-    const nextTopLevelIndex = lines.findIndex(
-      (line, index) => index > description.index && /^##\s+/.test(line),
-    );
-    const sectionEnd =
-      nextTopLevelIndex < 0 ? lines.length : nextTopLevelIndex;
-
     if (childLabel) {
-      demoteHeadings(
-        lines,
-        description.index + 1,
-        sectionEnd,
-        new Set([description.index]),
-      );
+      demoteHeadings(lines, inFence, start, end);
       insertChildHeading(lines, description.index, childLabel);
     } else {
-      const languageHeadingIndexes = new Set();
-      for (
-        let index = description.index + 1;
-        index < sectionEnd;
-        index += 1
-      ) {
-        if (isLanguageHeading(lines[index])) {
-          languageHeadingIndexes.add(index);
-        }
+      let languages = 0;
+      for (let index = start; index < end; index += 1) {
+        if (!inFence[index] && isLanguageHeading(lines[index])) languages++;
       }
-      if (languageHeadingIndexes.size > 1) {
-        demoteLanguageSectionPeers(
-          lines,
-          description.index + 1,
-          sectionEnd,
-        );
-      }
+      if (languages > 1) demoteHeadings(lines, inFence, start, end, {keepLanguages: true});
     }
-
-    return lines.join('\n');
+    return lines.join(newline);
   }
 
-  const descriptionIndexes = new Set(descriptions.map(({index}) => index));
-  const lastDescriptionIndex = descriptions.at(-1).index;
-  const nextTopLevelIndex = lines.findIndex(
-    (line, index) =>
-      index > lastDescriptionIndex &&
-      /^##\s+/.test(line) &&
-      !parseDescriptionHeading(line),
-  );
-  const sectionEnd = nextTopLevelIndex < 0 ? lines.length : nextTopLevelIndex;
-
-  demoteHeadings(
-    lines,
-    descriptions[0].index + 1,
-    sectionEnd,
-    descriptionIndexes,
-  );
+  demoteHeadings(lines, inFence, start, end);
 
   descriptions.forEach((description, index) => {
     if (index === 0) {
@@ -225,27 +150,14 @@ function normalizeDescriptionSections(source) {
     languageLabel(descriptions[0].detail, '日本語'),
   );
 
-  return lines.join('\n');
-}
-
-function listMarkdownFiles(directory) {
-  const files = [];
-  for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
-    const filePath = path.join(directory, entry.name);
-    if (entry.isDirectory()) {
-      files.push(...listMarkdownFiles(filePath));
-    } else if (entry.isFile() && /\.mdx?$/i.test(entry.name)) {
-      files.push(filePath);
-    }
-  }
-  return files;
+  return lines.join(newline);
 }
 
 function main() {
   const checkOnly = process.argv.includes('--check');
   const changedFiles = [];
 
-  for (const filePath of listMarkdownFiles(DOCS_DIR)) {
+  for (const filePath of listMarkdownFiles(DOCS_DIR, {caseSensitive: false})) {
     const source = fs.readFileSync(filePath, 'utf8');
     let normalized;
     try {

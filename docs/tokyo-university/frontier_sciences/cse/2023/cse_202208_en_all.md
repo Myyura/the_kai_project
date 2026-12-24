@@ -29,7 +29,14 @@ tags:
 ---
 
 # 東京大学 新領域創成科学研究科 複雑理工学専攻 2022年8月実施 専門基礎科目
-## Slot 1: 1.1 Calculus (40 minutes)
+
+## **Author**
+
+uyuyuyuyuyuy（英文原題の収録）
+
+## **Description**
+
+### Slot 1: 1.1 Calculus (40 minutes)
 
 Answer the following questions. All constants and variables are real numbers. All functions are real functions. Omit the derivations and write only the answers.
 
@@ -60,7 +67,7 @@ Initial conditions are  $A(0) = A_0$ , B(0) = 0, and C(0) = 0. Here,  $A_0$ ,  $
 - (Q.3) Consider a region W surrounded by three curves  $y = \frac{1}{x^2 + 1}$ ,  $y = \frac{1}{2}x^2$ , and x = 0 for  $x \ge 0$  on a xy Cartesian coordination system. Obtain the volume of the object formed by the operation of rotating W once around the y-axis.
 - (Q.4) Consider a trajectory of a point  $(x, y, z) = (\cos \theta, \sin \theta, \theta)$  in the range  $0 \le \theta \le 2\pi$  on a xyz Cartesian coordination system. Calculate the length of the trajectory.
 
-## Slot 2: 2.1 Linear algebra (40 minutes)
+### Slot 2: 2.1 Linear algebra (40 minutes)
 
 (Q.1) Consider a matrix A and a vector  $\boldsymbol{b}$  given by
 
@@ -114,7 +121,7 @@ Answer the following questions about this proposition.
   - Omit the derivations and write only the answers.
 - (2) Prove this proposition.
 
-## Slot 2: 2.2 Mechanics (40 minutes)
+### Slot 2: 2.2 Mechanics (40 minutes)
 
 Consider a system of a pendulum of point mass 2 of mass  $m_2$  and rod 2 of length  $l_2$ , connected at the end of a pendulum of point mass 1 of mass  $m_1$  and rod 1 of length  $l_1$  as shown in Figure 1. Assume the rods do not have mass. Gravitational acceleration g (> 0) is vertically downward, and the angles of rod 1 and rod 2 from this direction are  $\theta_1$  and  $\theta_2$ , respectively. Assume the deviation of  $\theta_1$  and  $\theta_2$  from 0 is sufficiently small and answer the questions to lowest order in powers of  $\theta_1$  and  $\theta_2$ .
 
@@ -140,7 +147,7 @@ Assume the tension F on rod 2 is the same as (Q.1)(4) to lowest order in  $\thet
 
 ![](https://raw.githubusercontent.com/Myyura/the_kai_project_assets/main/kakomon/tokyo-university/frontier_sciences/cse/2023/tokyo-cse-202208-pendulum.svg)
 
-## Slot 3: 3.1 Mathematical analysis (40 minutes)
+### Slot 3: 3.1 Mathematical analysis (40 minutes)
 
 Let x, t, and  $\theta$  be real numbers and z be a complex number. Answer the following questions.
 
@@ -170,7 +177,7 @@ $$
 - (ii) Let a be a real constant. Obtain  $\frac{d}{d\theta}\sin(a\sin\theta)$ . Omit the derivations and write only the answer.
 - (iii) Suppose  $x \neq 0$ . Express  $J_{k-1}(x)-J_{k+1}(x)$  and  $J_{k-1}(x) + J_{k+1}(x)$  in terms of  $J_k(x)$  and  $\frac{\mathrm{d}J_k(x)}{\mathrm{d}x}$ . You may use equation (1). Omit the derivations and write only the answer.
 
-## Slot 3: 3.2 Probability and Statistics (40 minutes)
+### Slot 3: 3.2 Probability and Statistics (40 minutes)
 
 (Q.1) Let  $X_1$  and  $X_2$  be random variables that are independent of each other and obey a continuous uniform distribution over the interval [0, 1]. Answer the following questions.
 
@@ -196,7 +203,7 @@ Here,  $|y_2 - y_1|$  denotes the absolute value of  $y_2 - y_1$ , and e denotes
   - (2) Obtain the variance  $V[\hat{\theta}]$  of  $\hat{\theta}$ .
   - (3) Obtain the probability density function of  $\hat{\theta}$  for n=2.
 
-## Slot 3: 3.3 Electromagnetism (40 minutes)
+### Slot 3: 3.3 Electromagnetism (40 minutes)
 
 Answer the following questions. In all the problems, assume a vacuum environment and use the vacuum permeability  $\mu_0$  as necessary.
 

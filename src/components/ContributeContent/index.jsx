@@ -17,17 +17,11 @@ import { usePublicProfile } from '@site/src/hooks/usePublicProfile';
 import { getLanguageLocale, useCurrentLanguage } from '@site/src/context/LanguageContext';
 import {getTagLabel} from '@site/src/utils/tags';
 import {useUiText} from '@site/src/i18n/useUiText';
-import useDocumentColorMode from '@site/src/components/Chemistry/useDocumentColorMode';
-import { getSupabaseClient } from '@site/src/services/supabaseClient';
-import { getVerifiedAccessToken } from '@site/src/services/authService';
-import { getEdgeFunctionErrorMessage } from '@site/src/services/edgeFunctionErrors';
+import {useAccountRequest} from '../useAccountRequest';
+import {formatDateTime} from '../formatDateTime';
 import {getDocumentTitle} from '@site/src/services/documentMetadata';
 import { buildDiffPreview, markdownHasChanges } from '@site/src/services/correctionDiff';
-import {
-  markdownToHtml,
-  renderMathInContainer,
-  renderSmilesInContainer,
-} from '@site/src/components/NoteEditor/markdownRenderer';
+import MarkdownPreview from '@site/src/components/NoteEditor/MarkdownPreview';
 import { universities } from '@site/src/data/universities';
 import tagTaxonomy from '@site/src/data/tagTaxonomy';
 import AdmissionDataContribution from '@site/src/components/AdmissionDataContribution';
@@ -78,21 +72,6 @@ function normalizedMarkdownLength(value) {
   return String(value || '').replace(/\r\n?/g, '\n').trim().length;
 }
 
-function formatDate(value, language) {
-  if (!value) return '';
-  try {
-    return new Date(value).toLocaleString(getLanguageLocale(language), {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return value;
-  }
-}
-
 function statusClass(status) {
   if (status === 'issue_created' || status === 'review_created' || status === 'converted') return styles.statusIssue;
   if (status === 'failed') return styles.statusFailed;
@@ -108,7 +87,6 @@ export function ContributeContent() {
   const location = useLocation();
   const contributionMode = getContributionMode(location.search);
   const isExperienceMode = contributionMode === 'experience';
-  const colorMode = useDocumentColorMode();
   const t = useUiText('contributions');
   const experienceText = useUiText('experienceSubmission');
   const { isConfigured, isLoggedIn, authReady, user } = useAuth();
@@ -120,6 +98,7 @@ export function ContributeContent() {
   const [message, setMessage] = useState(null);
   const [lastIssueUrl, setLastIssueUrl] = useState('');
   const [sourceLoading, setSourceLoading] = useState(false);
+  const sourceRequest = useRef(0);
   const [sourceError, setSourceError] = useState('');
   const [sourcePath, setSourcePath] = useState('');
   const [baseBlobSha, setBaseBlobSha] = useState('');
@@ -127,7 +106,6 @@ export function ContributeContent() {
   const [proposedMarkdown, setProposedMarkdown] = useState('');
   const [correctionView, setCorrectionView] = useState('edit');
   const [newSolutionView, setNewSolutionView] = useState('edit');
-  const newSolutionPreviewRef = useRef(null);
   const admissionDataEntityId = useMemo(() => {
     const params = new URLSearchParams(location.search);
     if (params.get('type') !== 'admission_data') return null;
@@ -172,16 +150,6 @@ export function ContributeContent() {
     t.previewUntitled,
   ]);
 
-  useEffect(() => {
-    if (newSolutionView !== 'preview' || !newSolutionPreviewRef.current) return;
-    const container = newSolutionPreviewRef.current;
-    container.innerHTML = markdownToHtml(newSolutionPreviewMarkdown);
-    void Promise.all([
-      renderMathInContainer(container),
-      renderSmilesInContainer(container, colorMode),
-    ]);
-  }, [colorMode, newSolutionPreviewMarkdown, newSolutionView]);
-
   const selectedUniversity = useMemo(
     () => universities.find((item) => item.id === form.universityId),
     [form.universityId],
@@ -203,27 +171,7 @@ export function ContributeContent() {
     return Array.from(new Set(tags)).sort();
   }, []);
 
-  const invokeSubmissionFunction = useCallback(async (method, body, endpoint = '') => {
-    const supabase = getSupabaseClient();
-    if (!supabase) throw new Error(t.notConfigured);
-
-    const accessToken = await getVerifiedAccessToken();
-    if (!accessToken) throw new Error(t.sessionMissing);
-
-    const { data, error } = await supabase.functions.invoke(`content-submissions${endpoint}`, {
-      method,
-      body,
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-      },
-    });
-
-    if (error) {
-      throw new Error(await getEdgeFunctionErrorMessage(error, t.requestFailed));
-    }
-    if (data?.error) throw new Error(data.error.message || data.error.code);
-    return data;
-  }, [t.notConfigured, t.requestFailed, t.sessionMissing]);
+  const invokeSubmissionFunction = useAccountRequest('content-submissions', t, t.requestFailed);
 
   const loadSubmissions = useCallback(async () => {
     if (!isLoggedIn) return;
@@ -254,9 +202,9 @@ export function ContributeContent() {
       setForm((current) => ({
         ...current,
         submissionType: 'correction',
-        targetDocId: docId || current.targetDocId,
-        targetTitle: title || current.targetTitle,
-        targetSourcePath: sourcePathParam || current.targetSourcePath,
+        targetDocId: docId,
+        targetTitle: title || '',
+        targetSourcePath: sourcePathParam || '',
       }));
     } else if (type === 'correction') {
       setMessage({ type: 'error', text: t.enterFromDocPage });
@@ -265,6 +213,7 @@ export function ContributeContent() {
 
   const loadCorrectionSource = async () => {
     if (!isCorrectionMode || !form.targetDocId || !isLoggedIn) return;
+    const request = ++sourceRequest.current;
     setSourceLoading(true);
     setSourceError('');
     try {
@@ -272,6 +221,7 @@ export function ContributeContent() {
         targetDocId: form.targetDocId,
         sourcePath: form.targetSourcePath,
       }, '/source');
+      if (request !== sourceRequest.current) return;
       const content = data?.source?.content;
       const sha = data?.source?.blobSha;
       if (typeof content !== 'string' || !sha) throw new Error(t.sourceInvalid);
@@ -281,22 +231,24 @@ export function ContributeContent() {
       setProposedMarkdown(content);
       setCorrectionView('edit');
     } catch (error) {
+      if (request !== sourceRequest.current) return;
       setSourcePath('');
       setBaseBlobSha('');
       setOriginalMarkdown('');
       setProposedMarkdown('');
       setSourceError(error?.message || t.sourceLoadFailed);
     } finally {
-      setSourceLoading(false);
+      if (request === sourceRequest.current) setSourceLoading(false);
     }
   };
 
   useEffect(() => {
     void loadCorrectionSource();
+    return () => { sourceRequest.current += 1; };
     // Reload only when the selected document or login state changes. Switching
     // the UI language must not discard an in-progress edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.targetDocId, isCorrectionMode, isLoggedIn]);
+  }, [form.targetDocId, form.targetSourcePath, isCorrectionMode, isLoggedIn]);
 
   const updateForm = (field, value) => {
     setForm((current) => ({
@@ -446,18 +398,14 @@ export function ContributeContent() {
     returnTo: location.pathname + location.search + location.hash,
     intent: 'contribute',
   });
-  const solutionHref = (() => {
+  const contributionHref = (type) => {
     const params = new URLSearchParams(location.search);
     params.set('tab', 'contribute');
-    params.set('type', form.submissionType);
+    params.set('type', type);
     return `${location.pathname}?${params}`;
-  })();
-  const experienceHref = (() => {
-    const params = new URLSearchParams(location.search);
-    params.set('tab', 'contribute');
-    params.set('type', 'experience');
-    return `${location.pathname}?${params}`;
-  })();
+  };
+  const solutionHref = contributionHref(form.submissionType);
+  const experienceHref = contributionHref('experience');
   const canSubmit = isConfigured && authReady && isLoggedIn;
   const loginNotice = (
     <section className={styles.noticePanel}>
@@ -703,8 +651,8 @@ export function ContributeContent() {
                     </label>
                   </div>
                 ) : (
-                  <div
-                    ref={newSolutionPreviewRef}
+                  <MarkdownPreview
+                    markdown={newSolutionPreviewMarkdown}
                     className={`${styles.solutionPreview} markdown`}
                     role="region"
                     aria-label={t.previewSubmission}
@@ -877,7 +825,7 @@ export function ContributeContent() {
                           : t.modeCorrection}
                     </span>
                   </div>
-                  <time className={styles.submissionDate} dateTime={item.createdAt}>{formatDate(item.createdAt, language)}</time>
+                  <time className={styles.submissionDate} dateTime={item.createdAt}>{formatDateTime(item.createdAt, language)}</time>
                   <div className={styles.submissionLinks}>
                     {item.issueUrl && (
                       <a className={styles.submissionLink} href={item.issueUrl} target="_blank" rel="noreferrer">

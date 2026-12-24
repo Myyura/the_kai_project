@@ -1,8 +1,5 @@
 import React from 'react';
-import {
-  renderKaiMathFallbackToString,
-  renderKaiMathToString,
-} from './render.js';
+import {renderKaiMathToString} from './render.js';
 
 const closingSpan = '</span>';
 
@@ -63,10 +60,7 @@ function KaiMath({
     // Most parse failures still produce a complete htmlAndMathml tree. Keep
     // that accessible recovery output and its normal KaTeX root unchanged.
     try {
-      const fallbackHtml = renderKaiMathFallbackToString(
-        resolvedSource,
-        resolvedDisplayMode,
-      );
+      const fallbackHtml = renderKaiMathToString(resolvedSource, resolvedDisplayMode, {recover: true});
       return renderSuccessfulRoot(
         fallbackHtml,
         resolvedDisplayMode,

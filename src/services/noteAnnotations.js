@@ -126,15 +126,7 @@ const parseManagedAnnotations = (managed) => {
 export const parseNoteDocument = (content) => {
   const source = typeof content === 'string' ? content : '';
   const start = source.indexOf(ANNOTATIONS_START_PREFIX);
-  if (start < 0) {
-    return {
-      freeContent: source.trimEnd(),
-      annotations: [],
-      nextNumber: DEFAULT_NEXT_NUMBER,
-    };
-  }
-
-  const end = source.indexOf(ANNOTATIONS_END, start);
+  const end = start < 0 ? -1 : source.indexOf(ANNOTATIONS_END, start);
   if (end < 0) {
     // A malformed marker must never hide or discard the user's note.
     return {

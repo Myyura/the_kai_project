@@ -1,3 +1,5 @@
+import {nodeText} from './hast.js';
+
 const normalizeHeading = (value) => value
   .normalize('NFKC')
   .replace(/[\u200B-\u200D\uFEFF]/g, '')
@@ -6,20 +8,11 @@ const normalizeHeading = (value) => value
   .trim()
   .toLocaleLowerCase();
 
-const getNodeText = (node) => {
-  if (!node || typeof node !== 'object') return '';
-  if (node.type === 'text' || node.type === 'raw') return node.value || '';
-  return Array.isArray(node.children)
-    ? node.children.map(getNodeText).join('')
-    : '';
-};
-
 const isHeading = (node, level = 2) => (
   node?.type === 'element' && node.tagName === `h${level}`
 );
 
-const isProblemHeading = (value) => {
-  const heading = normalizeHeading(value);
+const isProblemHeading = (heading) => {
   return (
     heading === 'description'
     || heading.startsWith('description ')
@@ -30,10 +23,9 @@ const isProblemHeading = (value) => {
   );
 };
 
-const isAuthorHeading = (value) => normalizeHeading(value) === 'author';
+const isAuthorHeading = (heading) => heading === 'author';
 
-const isSolutionHeading = (value) => {
-  const heading = normalizeHeading(value);
+const isSolutionHeading = (heading) => {
   return (
     heading === 'kai'
     || heading.startsWith('kai ')
@@ -45,8 +37,7 @@ const isSolutionHeading = (value) => {
   );
 };
 
-const isSolutionSupplementHeading = (value) => {
-  const heading = normalizeHeading(value);
+const isSolutionSupplementHeading = (heading) => {
   return (
     heading === 'knowledge'
     || heading.startsWith('knowledge ')
@@ -112,7 +103,7 @@ export default function rehypeStudySections() {
 
     const children = tree.children;
     const headings = children.map((node) => (
-      isHeading(node) ? getNodeText(node) : ''
+      isHeading(node) ? normalizeHeading(nodeText(node)) : ''
     ));
     const explicitProblemIndex = children.findIndex((node, index) => (
       isHeading(node) && isProblemHeading(headings[index])
